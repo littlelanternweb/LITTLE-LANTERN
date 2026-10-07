@@ -19,10 +19,9 @@ export function Footer() {
           {/* Brand Col */}
           <div className="lg:col-span-4 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 rounded-md overflow-hidden border border-slate-100 bg-white">
-                <img src="/logo.jpg" alt="My Lantern Logo" className="w-full h-full object-cover" />
+              <div className="relative h-14 w-56">
+                <img src="/logo.jpg" alt="My Lantern Logo" className="w-full h-full object-contain object-left" />
               </div>
-              <span className="font-semibold text-xl text-slate-900">My Lantern</span>
             </div>
             <p className="text-sm leading-relaxed text-slate-500 max-w-sm">
               Expert guidance for every child's unique journey. A premium child development and consultation centre.

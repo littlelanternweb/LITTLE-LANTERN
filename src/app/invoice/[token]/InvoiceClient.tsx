@@ -21,14 +21,19 @@ export default function InvoiceClient({ invoice }: { invoice: any }) {
     try {
       const doc = new jsPDF();
       
-      doc.setFont("helvetica");
-      doc.setFontSize(22);
-      doc.setTextColor(0, 166, 147); // Primary color
-      doc.text("My Lantern", 14, 22);
+      const img = new Image();
+      img.src = '/logo.jpg';
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+
+      // Add logo (approx 50mm width, 16mm height to keep aspect ratio)
+      doc.addImage(img, 'JPEG', 14, 12, 50, 16);
       
+      doc.setFont("helvetica");
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
-      doc.text("Child Consultation Centre", 14, 28);
       doc.text("Wandoor, Kerala 679328", 14, 33);
       doc.text("Phone: +91 90617 57373", 14, 38);
 
@@ -127,8 +132,9 @@ export default function InvoiceClient({ invoice }: { invoice: any }) {
           
           <div className="flex flex-col sm:flex-row justify-between border-b pb-8">
             <div>
-              <h2 className="text-3xl font-bold text-[#00A693] tracking-tight">My Lantern</h2>
-              <p className="text-sm text-slate-500 mt-1">Child Consultation Centre</p>
+              <div className="relative h-16 w-60 mb-2">
+                <img src="/logo.jpg" alt="My Lantern Logo" className="w-full h-full object-contain object-left" />
+              </div>
               <div className="text-sm text-slate-500 mt-4 leading-relaxed">
                 Wandoor, Kerala 679328<br />
                 Phone: +91 90617 57373<br />

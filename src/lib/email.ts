@@ -86,8 +86,7 @@ const premiumWrapper = (content: string) => `
   body { margin: 0; padding: 0; background-color: #F8FAF9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   .container { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,166,147,0.04); border: 1px solid #F1F5F4; }
   .header { padding: 48px 40px; text-align: center; border-bottom: 1px solid #F1F5F4; background: #ffffff; }
-  .logo-img { width: 64px; height: 64px; border-radius: 14px; margin-bottom: 16px; border: 1px solid #E2E8F0; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
-  .logo { font-size: 22px; font-weight: 600; color: #0F172A; letter-spacing: -0.5px; }
+  .logo-img { width: 220px; height: auto; margin-bottom: 8px; border: none; }
   .content { padding: 48px 40px; color: #475569; font-size: 16px; line-height: 1.6; font-weight: 400; }
   .title { color: #00A693; font-size: 24px; font-weight: 600; margin: 0 0 24px 0; letter-spacing: -0.5px; }
   .box { background: #F8FAF9; border: 1px solid #F1F5F4; border-radius: 12px; padding: 24px; margin: 32px 0; }
@@ -104,7 +103,6 @@ const premiumWrapper = (content: string) => `
   <div class="container">
     <div class="header">
       <img src="${baseUrl}/logo.jpg" alt="My Lantern" class="logo-img" />
-      <div class="logo">My Lantern</div>
     </div>
     <div class="content">
       ${content}
