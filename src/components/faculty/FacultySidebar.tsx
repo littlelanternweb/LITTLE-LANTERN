@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LogOut, Calendar, User, Menu, X, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 
 export function FacultySidebar({ session }: { session: any }) {
   const pathname = usePathname();
@@ -85,9 +86,9 @@ export function FacultySidebar({ session }: { session: any }) {
             </div>
           </div>
         </div>
-        <a href="/api/auth/signout" className="flex items-center justify-center gap-2 w-full px-4 py-2 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">
+        <button onClick={() => signOut({ callbackUrl: '/admin/login' })} className="flex items-center justify-center gap-2 w-full px-4 py-2 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">
           <LogOut className="w-4 h-4" /> Sign out
-        </a>
+        </button>
       </div>
     </>
   );
@@ -102,9 +103,9 @@ export function FacultySidebar({ session }: { session: any }) {
           </button>
           <span className="font-semibold text-lg text-slate-900">Faculty Portal</span>
         </div>
-        <a href="/api/auth/signout" className="text-slate-400 hover:text-slate-900">
+        <button onClick={() => signOut({ callbackUrl: '/admin/login' })} className="text-slate-400 hover:text-slate-900">
           <LogOut className="w-5 h-5" />
-        </a>
+        </button>
       </div>
 
       {/* Mobile Sidebar Overlay */}

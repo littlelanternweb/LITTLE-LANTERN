@@ -7,6 +7,7 @@ import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, Credit
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 
 export function AdminSidebar({ session }: { session: any }) {
   const pathname = usePathname();
@@ -83,9 +84,9 @@ export function AdminSidebar({ session }: { session: any }) {
             <p className="text-[11px] uppercase tracking-wider text-primary font-semibold truncate">{role}</p>
           </div>
         </div>
-        <a href="/api/auth/signout" className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-xl text-[#78716C] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition-colors border border-transparent hover:border-[#FEE2E2]">
+        <button onClick={() => signOut({ callbackUrl: '/admin/login' })} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-xl text-[#78716C] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition-colors border border-transparent hover:border-[#FEE2E2]">
           <LogOut className="w-4 h-4" /> Sign Out
-        </a>
+        </button>
       </div>
     </>
   );
@@ -100,9 +101,9 @@ export function AdminSidebar({ session }: { session: any }) {
           </button>
           <span className="font-semibold text-lg text-slate-900">My Lantern</span>
         </div>
-        <a href="/api/auth/signout" className="text-slate-400 hover:text-slate-900">
+        <button onClick={() => signOut({ callbackUrl: '/admin/login' })} className="text-slate-400 hover:text-slate-900">
           <LogOut className="w-5 h-5" />
-        </a>
+        </button>
       </div>
 
       {/* Mobile Sidebar Overlay */}
