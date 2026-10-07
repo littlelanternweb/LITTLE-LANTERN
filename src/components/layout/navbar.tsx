@@ -47,9 +47,7 @@ export function Navbar() {
         <div className="flex lg:flex-1">
           <Link href="/" className="-m-1.5 p-1.5 flex items-center gap-3.5 group">
             <span className="sr-only">My Lantern</span>
-            <div className="relative h-12 w-48 sm:h-14 sm:w-56 transition-all">
-              <img src="/logo.jpg" alt="My Lantern Logo" className="w-full h-full object-contain object-left" />
-            </div>
+            <img src="/logo.jpg" alt="My Lantern Logo" className="h-16 sm:h-20 w-auto object-contain transition-all" />
           </Link>
         </div>
         <div className="flex lg:hidden">
@@ -109,9 +107,7 @@ export function Navbar() {
             >
               <div className="flex items-center justify-between">
                 <Link href="/" className="-m-1.5 p-1.5 flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
-                  <div className="relative h-12 w-48">
-                    <img src="/logo.jpg" alt="My Lantern Logo" className="w-full h-full object-contain object-left" />
-                  </div>
+                  <img src="/logo.jpg" alt="My Lantern Logo" className="h-16 w-auto object-contain" />
                 </Link>
                 <button
                   type="button"
