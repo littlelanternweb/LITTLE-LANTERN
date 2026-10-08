@@ -69,19 +69,8 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
   return (
     <div className="bg-white text-slate-800 selection:bg-primary/20 selection:text-primary">
       
-      {/* ADVERTISING POSTER CAROUSEL (IF ANY) */}
-      {posters && posters.length > 0 && (
-        <section className="pt-24 lg:pt-28">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-2xl overflow-hidden shadow-sm border border-slate-100">
-              <PosterCarousel posters={posters} />
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* 1. HERO SECTION */}
-      <section id="home" className={`relative pb-12 lg:pb-16 overflow-hidden ${posters && posters.length > 0 ? "pt-12" : "pt-24 lg:pt-32"}`}>
+      <section id="home" className="relative pt-24 pb-12 lg:pt-32 lg:pb-16 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-10 lg:gap-8 items-center">
             
@@ -186,6 +175,17 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
           </AnimatedSection>
         </div>
       </section>
+
+      {/* ADVERTISING POSTER CAROUSEL (IF ANY) */}
+      {posters && posters.length > 0 && (
+        <section className="py-12 bg-white">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.06)] border border-slate-100 bg-white">
+              <PosterCarousel posters={posters} />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 3. SPECIALISTS SECTION */}
       <section id="specialists" className="py-16 bg-slate-50/50 border-t border-slate-100">
