@@ -109,29 +109,35 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
-              className="relative lg:ml-auto w-full max-w-sm aspect-[5/4]"
+              className={`relative lg:ml-auto w-full ${posters && posters.length > 0 ? '' : 'max-w-sm aspect-[5/4]'}`}
             >
               <div className="absolute inset-0 bg-secondary rounded-2xl -rotate-2 scale-105 origin-bottom-right transition-transform" />
               <div className="relative h-full w-full rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-slate-50">
-                <Image 
-                  src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=800&auto=format&fit=crop" 
-                  alt="Therapist helping child" 
-                  fill 
-                  className="object-cover object-top"
-                  priority
-                />
+                {posters && posters.length > 0 ? (
+                  <PosterCarousel posters={posters} />
+                ) : (
+                  <Image 
+                    src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=800&auto=format&fit=crop" 
+                    alt="Therapist helping child" 
+                    fill 
+                    className="object-cover object-top"
+                    priority
+                  />
+                )}
               </div>
               
-              {/* Floating trust badge - made smaller */}
-              <div className="absolute -bottom-4 -left-4 bg-white p-3 rounded-xl shadow-[0_4px_20px_rgb(0,0,0,0.06)] border border-slate-50 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                  <Star className="w-5 h-5 fill-current" />
+              {/* Floating trust badge - conditionally hide if using posters, or keep it? The user said "replace the image in hero section showing truted care". Let's hide it if posters are present, or keep it. I'll hide it. */}
+              {(!posters || posters.length === 0) && (
+                <div className="absolute -bottom-4 -left-4 bg-white p-3 rounded-xl shadow-[0_4px_20px_rgb(0,0,0,0.06)] border border-slate-50 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <Star className="w-5 h-5 fill-current" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-slate-900">4.9/5</div>
+                    <div className="text-xs text-slate-500 font-medium">Trusted Care</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900">4.9/5</div>
-                  <div className="text-xs text-slate-500 font-medium">Trusted Care</div>
-                </div>
-              </div>
+              )}
             </motion.div>
             
           </div>
@@ -175,17 +181,6 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
           </AnimatedSection>
         </div>
       </section>
-
-      {/* ADVERTISING POSTER CAROUSEL (IF ANY) */}
-      {posters && posters.length > 0 && (
-        <section className="py-12 bg-white">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-2xl overflow-hidden shadow-[0_4px_20px_rgb(0,0,0,0.06)] border border-slate-100 bg-white">
-              <PosterCarousel posters={posters} />
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* 3. SPECIALISTS SECTION */}
       <section id="specialists" className="py-16 bg-slate-50/50 border-t border-slate-100">
