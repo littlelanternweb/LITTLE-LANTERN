@@ -18,10 +18,15 @@ export default async function Home() {
     imageUrl: s.imageUrl ? `/api/specialists/${s.id}/image` : null
   }));
 
-  const posters = await prisma.poster.findMany({
+  const postersRaw = await prisma.poster.findMany({
     where: { isActive: true },
     orderBy: { displayOrder: 'asc' },
   });
+  
+  const posters = postersRaw.map(p => ({
+    ...p,
+    imageUrl: p.imageUrl ? `/api/posters/${p.id}/image` : null
+  }));
 
   const jsonLd = {
     "@context": "https://schema.org",

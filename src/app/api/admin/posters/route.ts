@@ -42,7 +42,9 @@ export async function POST(req: Request) {
 
     revalidatePath("/");
 
-    return NextResponse.json(poster);
+    const { imageUrl: _, ...posterWithoutImage } = poster;
+
+    return NextResponse.json(posterWithoutImage);
   } catch (error) {
     return NextResponse.json({ error: "Error creating poster" }, { status: 500 });
   }

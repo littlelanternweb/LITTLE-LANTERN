@@ -11,9 +11,14 @@ export default async function PostersPage() {
     redirect("/admin/login");
   }
 
-  const posters = await prisma.poster.findMany({
+  const postersRaw = await prisma.poster.findMany({
     orderBy: { displayOrder: "asc" },
   });
+
+  const posters = postersRaw.map(p => ({
+    ...p,
+    imageUrl: p.imageUrl ? `/api/posters/${p.id}/image` : null
+  }));
 
   return <PostersClient initialPosters={posters} />;
 }

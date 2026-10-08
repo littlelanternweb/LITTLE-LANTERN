@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus, Trash2, Image as ImageIcon, Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,41 +16,44 @@ export default function PostersClient({ initialPosters }: { initialPosters: any[
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("type", "photo");
-      
-      const uploadRes = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      
-      const { url } = await uploadRes.json();
-      if (!url) throw new Error("Upload failed");
-
-      const res = await fetch("/api/admin/posters", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageUrl: url,
-          title: "New Poster",
-          displayOrder: posters.length,
-          duration: 5000,
-          isActive: true
-        }),
-      });
-      
-      const newPoster = await res.json();
-      setPosters([...posters, newPoster]);
-      toast.success("Poster added successfully");
-      router.refresh();
-    } catch (error) {
-      toast.error("Failed to upload poster");
-    } finally {
-      setIsUploading(false);
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Image must be less than 2MB");
+      return;
     }
+
+    setIsUploading(true);
+    
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const base64String = reader.result as string;
+        
+        const res = await fetch("/api/admin/posters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageUrl: base64String,
+            title: "New Poster",
+            displayOrder: posters.length,
+            duration: 5000,
+            isActive: true
+          }),
+        });
+        
+        if (!res.ok) throw new Error("Upload failed");
+
+        const newPosterRaw = await res.json();
+        const newPoster = { ...newPosterRaw, imageUrl: `/api/posters/${newPosterRaw.id}/image` };
+        setPosters([...posters, newPoster]);
+        toast.success("Poster added successfully");
+        router.refresh();
+      } catch (error) {
+        toast.error("Failed to upload poster");
+      } finally {
+        setIsUploading(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const updatePoster = async (id: string, updates: any) => {
@@ -154,9 +156,11 @@ export default function PostersClient({ initialPosters }: { initialPosters: any[
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <Switch 
+                    <input 
+                      type="checkbox"
                       checked={poster.isActive} 
-                      onCheckedChange={(checked) => updatePoster(poster.id, { isActive: checked })}
+                      onChange={(e) => updatePoster(poster.id, { isActive: e.target.checked })}
+                      className="w-5 h-5 cursor-pointer accent-primary"
                     />
                   </td>
                   <td className="px-6 py-4 text-right">
