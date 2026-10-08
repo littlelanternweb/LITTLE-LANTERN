@@ -18,6 +18,11 @@ export default async function Home() {
     imageUrl: s.imageUrl ? `/api/specialists/${s.id}/image` : null
   }));
 
+  const posters = await prisma.poster.findMany({
+    where: { isActive: true },
+    orderBy: { displayOrder: 'asc' },
+  });
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "MedicalClinic",
@@ -53,7 +58,7 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeClient specialists={specialists} />
+      <HomeClient specialists={specialists} posters={posters} />
     </>
   );
 }

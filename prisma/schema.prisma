@@ -271,3 +271,14 @@ model SubscriptionLog {
   date              DateTime    @default(now())  
   specialist        Specialist  @relation(fields: [specialistId], references: [id])  
 } 
+
+model Poster {
+  id           String   @id @default(cuid())
+  title        String?
+  imageUrl     String
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  duration     Int      @default(5000)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
