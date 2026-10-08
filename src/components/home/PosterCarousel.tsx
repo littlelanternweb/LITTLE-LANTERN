@@ -18,21 +18,21 @@ export function PosterCarousel({ posters }: { posters: any[] }) {
   if (!posters || posters.length === 0) return null;
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ aspectRatio: "21/9", maxHeight: "600px" }}>
+    <div className="relative w-full overflow-hidden bg-slate-50 flex items-center justify-center rounded-2xl">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: "easeInOut" }}
-          className="absolute inset-0"
+          className="w-full flex justify-center"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={posters[currentIndex].imageUrl}
             alt={posters[currentIndex].title || "Advertising Poster"}
-            className="w-full h-full object-cover"
+            className="w-full h-auto max-h-[80vh] object-contain"
           />
         </motion.div>
       </AnimatePresence>
@@ -44,8 +44,8 @@ export function PosterCarousel({ posters }: { posters: any[] }) {
             <button
               key={i}
               onClick={() => setCurrentIndex(i)}
-              className={`w-2.5 h-2.5 rounded-full transition-all ${
-                i === currentIndex ? "bg-white w-8" : "bg-white/50 hover:bg-white/80"
+              className={`w-2.5 h-2.5 rounded-full transition-all shadow-sm ${
+                i === currentIndex ? "bg-primary w-8" : "bg-white/80 hover:bg-white"
               }`}
             />
           ))}
