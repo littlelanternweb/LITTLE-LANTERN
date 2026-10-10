@@ -61,6 +61,7 @@ export function JobsClient({ initialApplications }: { initialApplications: any[]
   };
 
   const FACULTY_CATEGORIES = [
+    "Clinical Director", "Intake Coordinator",
     "Clinical Psychologist", "Child Psychologist", "Counsellor", 
     "Child & Adolescent Counsellor", "Special or Remedial Educator", 
     "Educational Psychologist", "Career Counsellor", "Occupational Therapist", 
@@ -69,7 +70,7 @@ export function JobsClient({ initialApplications }: { initialApplications: any[]
     "Audiologist", "Teacher / Faculty", "Consultant", "Remedial Teacher"
   ];
 
-  const POSITIONS = ["Psychologist", "Special Educator", "Remedial Teacher"];
+  const POSITIONS = ["Clinical Director", "Intake Coordinator", "Psychologist", "Special Educator", "Remedial Teacher"];
   
   const SYLLABUS_OPTIONS = ["CBSE", "ICSE", "State Boards", "NIOS", "International Boards"];
   const CLASSES_OPTIONS = [

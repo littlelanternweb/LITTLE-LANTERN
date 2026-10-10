@@ -158,6 +158,10 @@ export function SpecialistDialog({
                 <optgroup label="Education">
                   <option value="Teacher / Faculty ( KG to 10)">Teacher / Faculty ( KG to 10)</option>
                 </optgroup>
+                <optgroup label="Administration">
+                  <option value="Clinical Director">Clinical Director</option>
+                  <option value="Intake Coordinator">Intake Coordinator</option>
+                </optgroup>
                 <optgroup label="Allied Therapies">
                   <option value="Occupational Therapist">Occupational Therapist</option>
                   <option value="Speech & Language Therapist">Speech & Language Therapist</option>
@@ -168,6 +172,8 @@ export function SpecialistDialog({
             <div className="space-y-2">
               <Label>Designation (Main Subscription Category)</Label>
               <select name="designation" value={formData.designation} onChange={handleChange} required className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                <option value="Clinical Director">Clinical Director</option>
+                <option value="Intake Coordinator">Intake Coordinator</option>
                 <option value="Psychologist">Psychologist</option>
                 <option value="Special Educator">Special Educator</option>
                 <option value="Remedial Teacher">Remedial Teacher</option>

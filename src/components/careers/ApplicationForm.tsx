@@ -5,6 +5,8 @@ import { X, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const CATEGORY_MAP: Record<string, string[]> = {
+  "Clinical Director": ["Clinical Director"],
+  "Intake Coordinator": ["Intake Coordinator"],
   Psychologist: [
     "Clinical Psychologist", "Child Psychologist", "Educational Psychologist",
     "Counsellor", "Child & Adolescent Counsellor", "Career Counsellor", "Parent & Family Counsellor"

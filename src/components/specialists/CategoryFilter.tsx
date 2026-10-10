@@ -36,6 +36,13 @@ const CATEGORY_GROUPS = [
     ]
   },
   {
+    label: "Administration",
+    options: [
+      "Clinical Director",
+      "Intake Coordinator"
+    ]
+  },
+  {
     label: "Allied Therapies",
     options: [
       "Occupational Therapist",

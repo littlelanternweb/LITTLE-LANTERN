@@ -6,6 +6,8 @@ import { UserPlus, Brain, BookOpen, GraduationCap } from "lucide-react";
 import { ApplicationForm } from "./ApplicationForm";
 
 const CATEGORIES = [
+  { id: "Clinical Director", label: "Clinical Director", icon: UserPlus },
+  { id: "Intake Coordinator", label: "Intake Coordinator", icon: UserPlus },
   { id: "Psychologist", label: "Psychologist", icon: Brain },
   { id: "Special Educator", label: "Special Educator", icon: BookOpen },
   { id: "Remedial Teacher", label: "Remedial Teacher", icon: GraduationCap },

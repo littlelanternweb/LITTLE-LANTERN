@@ -19,6 +19,8 @@ export default async function AdminFeeSettingsPage() {
   }, {} as Record<string, string>);
 
   const categories = [
+    "Clinical Director",
+    "Intake Coordinator",
     "Psychologist",
     "Special Educator",
     "Remedial Teacher"
