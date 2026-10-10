@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { startOfDay, endOfDay } from "date-fns";
+import { getISTDayRange } from "@/lib/utils";
 import { PaymentsClient } from "./PaymentsClient";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,8 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
   // 1. Fetch All Transactions
   let tQuery: any = { status: "SUCCESS" };
   if (dateFilter) {
-    tQuery.date = { gte: startOfDay(new Date(dateFilter)), lte: endOfDay(new Date(dateFilter)) };
+    const { start, end } = getISTDayRange(dateFilter);
+    tQuery.date = { gte: start, lte: end };
   }
   const transactions = await prisma.transaction.findMany({
     where: tQuery,

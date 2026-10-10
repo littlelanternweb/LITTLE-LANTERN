@@ -8,6 +8,7 @@ import { AppointmentActions } from "@/components/admin/AppointmentActions";
 import { AppointmentFilters } from "@/components/admin/AppointmentFilters";
 import { AppointmentSearch } from "@/components/admin/AppointmentSearch";
 import { getServerSession } from "next-auth";
+import { getISTDayRange } from "@/lib/utils";
 import { authOptions } from "@/lib/auth";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 
@@ -29,28 +30,26 @@ export default async function AdminAppointments(props: { searchParams: Promise<{
 
   let dateQuery = {};
   if (dateFilter) {
-    const startDate = new Date(dateFilter);
-    const endDate = new Date(dateFilter);
-    endDate.setDate(endDate.getDate() + 1);
+    const { start, end } = getISTDayRange(dateFilter);
     dateQuery = {
       date: {
-        gte: startDate,
-        lt: endDate
+        gte: start,
+        lte: end
       }
     };
   } else if (generalFilter === "upcoming") {
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
+    // Treat "upcoming" as anything strictly after the end of today IST
+    const { end } = getISTDayRange();
     dateQuery = {
       date: {
-        gt: today
+        gt: end
       }
     };
   }
 
   const appointments = await prisma.appointment.findMany({
     where: {
-      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(statusFilter ? { status: statusFilter } : { status: { not: "PENDING" } }),
       ...dateQuery,
       ...(query ? {
         OR: [

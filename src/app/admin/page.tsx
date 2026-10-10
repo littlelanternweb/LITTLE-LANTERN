@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Users, Activity, IndianRupee, Clock, UserCheck, CreditCard, ChevronRight, CheckCircle2 } from "lucide-react";
-import { startOfDay, endOfDay, format } from "date-fns";
+import { format } from "date-fns";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { getISTDayRange } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,12 @@ export default async function AdminDashboard() {
     redirect("/faculty/dashboard"); // We'll create this soon
   }
 
-  const today = new Date();
-  const start = startOfDay(today);
-  const end = endOfDay(today);
+  // Use our timezone utility to get correct start/end in IST
+  const { start, end } = getISTDayRange();
+  
+  // For formatting current day links
+  const now = new Date();
+  const today = new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); // Shift for display in format()
 
   // 1. ACTIVE SPECIALISTS & APPROVALS
   const activeSpecialists = await prisma.specialist.count({ where: { status: "ACTIVE" } });
@@ -33,7 +37,7 @@ export default async function AdminDashboard() {
   const todayAppointments = await prisma.appointment.findMany({
     where: {
       date: { gte: start, lte: end },
-      status: { not: "CANCELLED" }
+      status: { in: ["CONFIRMED", "COMPLETED"] }
     },
     include: { customer: true, child: true, specialist: true },
     orderBy: { startTime: 'asc' }
@@ -43,7 +47,7 @@ export default async function AdminDashboard() {
   const upcomingAppointments = await prisma.appointment.findMany({
     where: {
       date: { gt: end },
-      status: { not: "CANCELLED" }
+      status: { in: ["CONFIRMED", "COMPLETED"] }
     },
     include: { customer: true, child: true, specialist: true },
     orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
@@ -66,7 +70,7 @@ export default async function AdminDashboard() {
   const pendingPaymentsAppointments = await prisma.appointment.findMany({
     where: {
       paymentStatus: { in: ["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID"] },
-      status: { not: "CANCELLED" }
+      status: { in: ["CONFIRMED", "COMPLETED"] }
     }
   });
   
