@@ -164,7 +164,7 @@ export async function deleteJobApplication(id: string) {
     const session = await getServerSession(authOptions);
     const role = (session?.user as any)?.role;
 
-    if (role !== "SUPER_ADMIN") {
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
       return { error: "Unauthorized access." };
     }
 
@@ -175,6 +175,7 @@ export async function deleteJobApplication(id: string) {
     revalidatePath("/admin/jobs");
     return { success: true };
   } catch (error: any) {
-    return { error: "Failed to delete application." };
+    console.error("Failed to delete application:", error);
+    return { error: error?.message || "Failed to delete application." };
   }
 }

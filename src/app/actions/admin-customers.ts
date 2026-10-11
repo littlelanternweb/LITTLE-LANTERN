@@ -53,3 +53,36 @@ export async function updateCustomerNote(noteId: string, customerId: string, not
   revalidatePath(`/admin/customers/${customerId}`);
   return { success: true };
 }
+
+export async function deleteCustomer(id: string) {
+  const session = await getServerSession(authOptions);
+  const role = (session?.user as any)?.role;
+  if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
+    return { error: "Unauthorized access." };
+  }
+
+  try {
+    const apps = await prisma.appointment.findMany({ where: { customerId: id }, select: { id: true } });
+    const appIds = apps.map(a => a.id);
+
+    await prisma.$transaction([
+      ...(appIds.length > 0 ? [
+        prisma.payment.deleteMany({ where: { appointmentId: { in: appIds } } }),
+        prisma.transaction.deleteMany({ where: { appointmentId: { in: appIds } } }),
+      ] : []),
+      prisma.invoice.deleteMany({ where: { OR: [{ customerId: id }, ...(appIds.length > 0 ? [{ appointmentId: { in: appIds } }] : [])] } }),
+      prisma.appointment.deleteMany({ where: { customerId: id } }),
+      prisma.child.deleteMany({ where: { customerId: id } }),
+      prisma.customerNote.deleteMany({ where: { customerId: id } }),
+      prisma.customer.delete({ where: { id } }),
+    ]);
+
+    revalidatePath("/admin/customers");
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to delete customer:", error);
+    return { error: error?.message || "Failed to delete customer." };
+  }
+}

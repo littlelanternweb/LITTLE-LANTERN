@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export async function createSpecialist(data: any) {
   try {
@@ -102,7 +104,17 @@ export async function updateSpecialistOrder(id: string, newOrder: number) {
 
 export async function deleteSpecialist(id: string) {
   try {
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as any)?.role;
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
+      return { error: "Unauthorized access." };
+    }
+
     const specialist = await prisma.specialist.findUnique({ where: { id } });
+    if (!specialist) {
+      return { error: "Specialist not found." };
+    }
+
     const apps = await prisma.appointment.findMany({ where: { specialistId: id }, select: { id: true } });
     const appIds = apps.map(a => a.id);
     
@@ -120,19 +132,32 @@ export async function deleteSpecialist(id: string) {
       await tx.subscriptionLog.deleteMany({ where: { specialistId: id } });
 
       await tx.jobApplication.updateMany({
-        where: { convertedSpecialistId: id },
-        data: { convertedSpecialistId: null }
+        where: {
+          OR: [
+            { convertedSpecialistId: id },
+            ...(specialist.userId ? [{ convertedUserId: specialist.userId }] : [])
+          ]
+        },
+        data: { convertedSpecialistId: null, convertedUserId: null }
+      });
+
+      // Disconnect services to prevent foreign key errors
+      await tx.specialist.update({
+        where: { id },
+        data: { services: { set: [] } }
       });
 
       await tx.specialist.delete({ where: { id } });
 
-      if (specialist?.userId) {
+      if (specialist.userId) {
         await tx.user.deleteMany({ where: { id: specialist.userId } });
       }
     });
 
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath("/admin/users");
+    revalidatePath("/admin");
     return { success: true };
   } catch (error: any) {
     console.error("[SPECIALIST_DELETE]", error);

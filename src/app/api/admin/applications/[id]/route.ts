@@ -5,20 +5,20 @@ import { authOptions } from "@/lib/auth";
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "SUPER_ADMIN") {
+    const role = session?.user?.role;
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
-    await prisma.$transaction([
-
-      prisma.jobApplication.delete({ where: { id } }),
-    ]);
+    await prisma.jobApplication.delete({
+      where: { id }
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

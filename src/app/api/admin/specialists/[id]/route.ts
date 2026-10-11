@@ -6,17 +6,21 @@ import { revalidatePath } from "next/cache";
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "SUPER_ADMIN") {
+    const role = session?.user?.role;
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     const specialist = await prisma.specialist.findUnique({ where: { id } });
+    if (!specialist) {
+      return new NextResponse("Specialist not found", { status: 404 });
+    }
 
     await prisma.$transaction(async (tx) => {
       const apps = await tx.appointment.findMany({ where: { specialistId: id }, select: { id: true } });
@@ -35,19 +39,32 @@ export async function DELETE(
       await tx.subscriptionLog.deleteMany({ where: { specialistId: id } });
 
       await tx.jobApplication.updateMany({
-        where: { convertedSpecialistId: id },
-        data: { convertedSpecialistId: null }
+        where: {
+          OR: [
+            { convertedSpecialistId: id },
+            ...(specialist.userId ? [{ convertedUserId: specialist.userId }] : [])
+          ]
+        },
+        data: { convertedSpecialistId: null, convertedUserId: null }
+      });
+
+      // Disconnect services to prevent foreign key errors
+      await tx.specialist.update({
+        where: { id },
+        data: { services: { set: [] } }
       });
 
       await tx.specialist.delete({ where: { id } });
 
-      if (specialist?.userId) {
+      if (specialist.userId) {
         await tx.user.deleteMany({ where: { id: specialist.userId } });
       }
     });
 
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath("/admin/users");
+    revalidatePath("/admin");
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[SPECIALIST_DELETE]", error);

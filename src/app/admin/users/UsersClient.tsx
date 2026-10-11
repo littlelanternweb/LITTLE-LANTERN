@@ -130,7 +130,7 @@ export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: a
                     )}
                   </div>
                   
-                  {currentUserRole === ROLES.SUPER_ADMIN && (
+                  {(currentUserRole === ROLES.SUPER_ADMIN || currentUserRole === ROLES.ADMIN) && (
                     <div className="flex items-center gap-2 mt-2 w-full md:w-auto">
                       <Button 
                         variant="outline" 

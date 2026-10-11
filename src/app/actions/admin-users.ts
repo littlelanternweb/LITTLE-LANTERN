@@ -39,9 +39,9 @@ export async function getUsers() {
 export async function resetUserPassword(userId: string, newPasswordStr: string) {
   const session = await getServerSession(authOptions);
   
-  // Only SUPER_ADMIN can change passwords of other users
-  if (!session || session.user?.role !== ROLES.SUPER_ADMIN) {
-    throw new Error("Unauthorized: Only Super Admin can change passwords.");
+  // SUPER_ADMIN and ADMIN can change passwords of users
+  if (!session || (session.user?.role !== ROLES.SUPER_ADMIN && session.user?.role !== ROLES.ADMIN)) {
+    throw new Error("Unauthorized: Only Admins can change passwords.");
   }
 
   if (newPasswordStr.length < 8) {
@@ -55,7 +55,7 @@ export async function resetUserPassword(userId: string, newPasswordStr: string) 
     data: {
       password: hashedPassword,
       passwordChangedAt: new Date(),
-      passwordChangedBy: "SUPER_ADMIN",
+      passwordChangedBy: session.user.role,
       resetRequired: false,
     },
   });
@@ -67,7 +67,7 @@ export async function resetUserPassword(userId: string, newPasswordStr: string) 
       action: "USER_PASSWORD_CHANGED",
       entity: "User",
       entityId: userId,
-      details: "Password reset by Super Admin",
+      details: `Password reset by ${session.user.role}`,
     }
   });
 
@@ -77,23 +77,51 @@ export async function resetUserPassword(userId: string, newPasswordStr: string) 
 
 export async function deleteUser(id: string) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user?.role !== ROLES.SUPER_ADMIN) {
-    throw new Error("Unauthorized: Only Super Admin can delete users.");
+  const role = session?.user?.role;
+  if (!session || (role !== ROLES.SUPER_ADMIN && role !== ROLES.ADMIN)) {
+    throw new Error("Unauthorized: Only Admins can delete users.");
   }
   if (session.user.id === id) {
     throw new Error("Cannot delete yourself.");
   }
   
   await prisma.$transaction(async (tx) => {
+    // Unlink any job applications
+    await tx.jobApplication.updateMany({
+      where: { convertedUserId: id },
+      data: { convertedUserId: null }
+    });
+
     // Delete any associated specialist so we don't hit foreign key constraint
-    // and also to free up the email since specialist has its own unique email field.
     const user = await tx.user.findUnique({ where: { id }, include: { specialist: true } });
     if (user?.specialist) {
-      await tx.appointment.deleteMany({ where: { specialistId: user.specialist.id } });
-      await tx.availability.deleteMany({ where: { specialistId: user.specialist.id } });
-      await tx.lockedSlot.deleteMany({ where: { specialistId: user.specialist.id } });
-      await tx.slotHold.deleteMany({ where: { specialistId: user.specialist.id } });
-      await tx.specialist.delete({ where: { id: user.specialist.id } });
+      const specId = user.specialist.id;
+      const apps = await tx.appointment.findMany({ where: { specialistId: specId }, select: { id: true } });
+      const appIds = apps.map(a => a.id);
+      
+      if (appIds.length > 0) {
+        await tx.payment.deleteMany({ where: { appointmentId: { in: appIds } } });
+        await tx.transaction.deleteMany({ where: { appointmentId: { in: appIds } } });
+        await tx.invoice.deleteMany({ where: { appointmentId: { in: appIds } } });
+      }
+
+      await tx.appointment.deleteMany({ where: { specialistId: specId } });
+      await tx.availability.deleteMany({ where: { specialistId: specId } });
+      await tx.lockedSlot.deleteMany({ where: { specialistId: specId } });
+      await tx.slotHold.deleteMany({ where: { specialistId: specId } });
+      await tx.subscriptionLog.deleteMany({ where: { specialistId: specId } });
+
+      await tx.jobApplication.updateMany({
+        where: { convertedSpecialistId: specId },
+        data: { convertedSpecialistId: null }
+      });
+
+      await tx.specialist.update({
+        where: { id: specId },
+        data: { services: { set: [] } }
+      });
+
+      await tx.specialist.delete({ where: { id: specId } });
     }
     
     // Now delete the user
@@ -101,5 +129,7 @@ export async function deleteUser(id: string) {
   });
 
   revalidatePath("/admin/users");
+  revalidatePath("/admin/specialists");
+  revalidatePath("/specialists");
   return { success: true };
 }

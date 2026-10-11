@@ -370,7 +370,9 @@ export async function deleteAppointment(id: string) {
   try {
     const session = await getServerSession(authOptions);
     const role = (session?.user as any)?.role;
-    if (role !== "SUPER_ADMIN") return { error: "Unauthorized access." };
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN")) {
+      return { error: "Unauthorized access." };
+    }
 
     await prisma.$transaction([
       prisma.payment.deleteMany({ where: { appointmentId: id } }),
@@ -378,9 +380,15 @@ export async function deleteAppointment(id: string) {
       prisma.invoice.deleteMany({ where: { appointmentId: id } }),
       prisma.appointment.delete({ where: { id } })
     ]);
+
+    await logActivity("APPOINTMENT_DELETED", id, "Appointment deleted by administrator");
+
     revalidatePath("/admin/appointments");
+    revalidatePath("/admin");
+    revalidatePath("/admin/payments");
     return { success: true };
   } catch (error: any) {
-    return { error: "Failed to delete appointment." };
+    console.error("Failed to delete appointment:", error);
+    return { error: error?.message || "Failed to delete appointment." };
   }
 }

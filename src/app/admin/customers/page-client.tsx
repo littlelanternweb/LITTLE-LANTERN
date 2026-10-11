@@ -7,6 +7,8 @@ import { Search, Eye, Mail, Phone, Plus, Calendar, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
+import { deleteCustomer } from "@/app/actions/admin-customers";
 
 export function CustomersClient({ initialCustomers, specialists }: { initialCustomers: any[], specialists: any[] }) {
   const router = useRouter();
@@ -26,11 +28,15 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this customer? This will also delete all their children and appointments.")) return;
     try {
-      const res = await fetch(`/api/admin/customers/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error();
-      setCustomers(customers.filter(c => c.id !== id));
+      const res = await deleteCustomer(id);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("Customer deleted successfully.");
+        setCustomers(customers.filter(c => c.id !== id));
+      }
     } catch {
-      alert("Failed to delete customer");
+      toast.error("Failed to delete customer");
     }
   };
 
