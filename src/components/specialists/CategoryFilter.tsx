@@ -4,6 +4,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 const CATEGORY_GROUPS = [
   {
+    label: "Main Designations",
+    options: [
+      "Clinical Director",
+      "Intake Coordinator",
+      "Psychologist",
+      "Special Educator",
+      "Remedial Teacher"
+    ]
+  },
+  {
     label: "Counselling",
     options: [
       "General Counsellor",
@@ -33,13 +43,6 @@ const CATEGORY_GROUPS = [
     label: "Education",
     options: [
       "Teacher / Faculty ( KG to 10)"
-    ]
-  },
-  {
-    label: "Administration",
-    options: [
-      "Clinical Director",
-      "Intake Coordinator"
     ]
   },
   {

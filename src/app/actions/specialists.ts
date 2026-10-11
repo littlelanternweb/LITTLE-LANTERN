@@ -12,19 +12,53 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
   }
   
   if (searchParams?.category) {
-    if (searchParams.category === 'General Counsellor') {
-      where.category = { in: ['General Counsellor', 'Counsellor', 'Consultant'] };
-    } else if (searchParams.category === 'Special / Remedial Educator') {
-      where.category = { in: ['Special / Remedial Educator', 'Special or Remedial Educator'] };
-    } else if (searchParams.category === 'Teacher / Faculty ( KG to 10)') {
-      where.category = { in: ['Teacher / Faculty ( KG to 10)', 'Teacher / Faculty', 'Teacher'] };
+    const cat = searchParams.category;
+    let categoryMatches: any[] = [];
+
+    if (cat === 'General Counsellor') {
+      categoryMatches = [
+        { category: { in: ['General Counsellor', 'Counsellor', 'Consultant'] } },
+        { designation: 'General Counsellor' }
+      ];
+    } else if (cat === 'Special / Remedial Educator') {
+      categoryMatches = [
+        { category: { in: ['Special / Remedial Educator', 'Special or Remedial Educator'] } },
+        { designation: { in: ['Special Educator', 'Remedial Teacher'] } }
+      ];
+    } else if (cat === 'Teacher / Faculty ( KG to 10)') {
+      categoryMatches = [
+        { category: { in: ['Teacher / Faculty ( KG to 10)', 'Teacher / Faculty', 'Teacher'] } },
+        { designation: 'Remedial Teacher' }
+      ];
     } else {
-      where.category = searchParams.category;
+      categoryMatches = [
+        { category: cat },
+        { designation: cat }
+      ];
     }
+
+    where.OR = categoryMatches;
   }
 
   if (searchParams?.q) {
-    where.name = { contains: searchParams.q };
+    const q = searchParams.q;
+    const searchConditions = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { designation: { contains: q, mode: 'insensitive' } },
+      { category: { contains: q, mode: 'insensitive' } },
+      { specialization: { contains: q, mode: 'insensitive' } },
+      { qualifications: { contains: q, mode: 'insensitive' } }
+    ];
+
+    if (where.OR) {
+      where.AND = [
+        { OR: where.OR },
+        { OR: searchConditions }
+      ];
+      delete where.OR;
+    } else {
+      where.OR = searchConditions;
+    }
   }
 
   return await prisma.specialist.findMany({

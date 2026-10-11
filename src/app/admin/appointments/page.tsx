@@ -122,7 +122,10 @@ export default async function AdminAppointments(props: { searchParams: Promise<{
                         <div className="w-6 h-6 rounded-full bg-[#FFEDD5] text-[#9A3412] flex items-center justify-center text-[10px] font-bold">
                           {apt.specialist.name.charAt(0)}
                         </div>
-                        <span className="text-[#57534E] font-medium">{apt.specialist.name}</span>
+                        <div className="flex flex-col">
+                          <span className="text-[#57534E] font-medium">{apt.specialist.name}</span>
+                          <span className="text-[11px] text-amber-700 font-medium">{apt.specialist.designation}</span>
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-5 text-[#57534E]">

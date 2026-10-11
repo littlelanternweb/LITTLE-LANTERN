@@ -32,7 +32,7 @@ export default async function AppointmentDetailPage(props: { params: Promise<{ i
   // Fetch specialists for reassignment
   const specialists = await prisma.specialist.findMany({
     where: { isActive: true },
-    select: { id: true, name: true, category: true }
+    select: { id: true, name: true, category: true, designation: true }
   });
 
   return (

@@ -64,9 +64,8 @@ export default function InvoiceClient({ invoice }: { invoice: any }) {
       doc.setFontSize(10);
       doc.setTextColor(50, 50, 50);
       doc.text(`Apt ID: ${apt.id}`, 110, 62);
-      doc.text(`Date: ${format(new Date(apt.date), "dd MMM yyyy")} ${apt.startTime}`, 110, 67);
-      doc.text(`Specialist: ${spc.name}`, 110, 72);
-      doc.text(`Service: ${spc.category}`, 110, 77);
+      doc.text(`Specialist: ${spc.name} (${spc.designation})`, 110, 72);
+      doc.text(`Service: ${spc.designation}${spc.category && spc.category !== spc.designation ? ` - ${spc.category}` : ""}`, 110, 77);
 
       // Service Table
       autoTable(doc, {
@@ -167,7 +166,7 @@ export default function InvoiceClient({ invoice }: { invoice: any }) {
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Appointment Details</p>
               <p className="text-sm text-slate-800 font-medium">Apt ID: <span className="font-normal text-slate-600">{apt.id}</span></p>
               <p className="text-sm text-slate-800 font-medium mt-1">Date: <span className="font-normal text-slate-600">{format(new Date(apt.date), "dd MMM yyyy")} at {apt.startTime}</span></p>
-              <p className="text-sm text-slate-800 font-medium mt-1">Specialist: <span className="font-normal text-slate-600">{spc.name} ({spc.category})</span></p>
+              <p className="text-sm text-slate-800 font-medium mt-1">Specialist: <span className="font-normal text-slate-600">{spc.name} ({spc.designation}{spc.category && spc.category !== spc.designation ? ` • ${spc.category}` : ""})</span></p>
             </div>
           </div>
 

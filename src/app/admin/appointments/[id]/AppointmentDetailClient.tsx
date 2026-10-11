@@ -214,7 +214,7 @@ My Lantern — Child Consultation Centre
               <div>
                 <p className="text-slate-500">Faculty / Specialist</p>
                 <p className="font-semibold text-slate-900">{appointment.specialist.name}</p>
-                <p className="text-xs text-slate-500">{appointment.specialist.category}</p>
+                <p className="text-xs font-medium text-amber-600">{appointment.specialist.designation}{appointment.specialist.category && appointment.specialist.category !== appointment.specialist.designation ? ` • ${appointment.specialist.category}` : ""}</p>
                 
                 {isAdmin && (
                   <Dialog open={assignOpen} onOpenChange={setAssignOpen}>
@@ -236,7 +236,7 @@ My Lantern — Child Consultation Centre
                             className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
                           >
                             {specialists.map((s: any) => (
-                              <option key={s.id} value={s.id}>{s.name} ({s.category})</option>
+                              <option key={s.id} value={s.id}>{s.name} ({s.designation || s.category})</option>
                             ))}
                           </select>
                         </div>

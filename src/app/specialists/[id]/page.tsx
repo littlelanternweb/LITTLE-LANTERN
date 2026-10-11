@@ -69,7 +69,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
           <span>/</span>
           <Link href="/specialists" className="hover:text-[#1C1917] transition-colors">Specialists</Link>
           <span>/</span>
-          <span className="text-[#1C1917]">{specialist.name}</span>
+          <span className="text-[#1C1917] font-semibold">{specialist.name} ({specialist.designation})</span>
         </div>
 
         {/* Row 1: Specialist profile info + sidebar */}
@@ -89,8 +89,14 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
                 )}
               </div>
               <div className="flex-1 pt-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00A693]/10 text-[#00A693] text-xs font-bold tracking-wider uppercase mb-3">
+                  {specialist.designation}
+                </div>
                 <h1 className="text-4xl sm:text-5xl font-display font-medium text-[#1C1917] tracking-tight">{specialist.name}</h1>
-                <p className="text-xl text-[#9A3412] font-medium mt-3">{specialist.designation}</p>
+                <p className="text-xl sm:text-2xl text-[#9A3412] font-semibold mt-2">{specialist.designation}</p>
+                {specialist.category && specialist.category !== specialist.designation && (
+                  <p className="text-sm sm:text-base text-slate-500 font-medium mt-1">{specialist.category}</p>
+                )}
                 
                 <div className="flex flex-wrap gap-2 mt-6">
                   {specialist.services.map(srv => (
@@ -115,7 +121,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
 
             {/* About & Bio */}
             <div className="bg-white rounded-3xl p-8 sm:p-10 border border-[#F5F5F4] shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-              <h2 className="text-2xl font-display font-medium text-[#1C1917] mb-6">About {specialist.name.split(' ')[0]}</h2>
+              <h2 className="text-2xl font-display font-medium text-[#1C1917] mb-6">About {specialist.name.split(' ')[0]} • <span className="text-[#9A3412] font-normal text-xl">{specialist.designation}</span></h2>
               <div className="prose prose-stone max-w-none">
                 <p className="text-[#57534E] text-lg leading-relaxed font-light">{specialist.bio}</p>
               </div>
@@ -152,7 +158,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
           <div className="px-8 pt-8 pb-2 border-b border-slate-100 flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-semibold text-slate-900">Book a Consultation</h2>
-              <p className="text-slate-500 text-sm mt-1">with {specialist.name}</p>
+              <p className="text-slate-500 text-sm mt-1">with <span className="font-semibold text-slate-800">{specialist.name}</span> • <span className="text-[#00A693] font-medium">{specialist.designation}</span></p>
             </div>
             <div className="flex items-center gap-3">
               {specialist.advanceAmount > 0 && (

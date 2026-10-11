@@ -217,9 +217,13 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                   )}
                 </div>
                 <div className="p-4 flex flex-col flex-grow">
-                  <div className="text-[12px] font-semibold text-primary mb-1 uppercase tracking-wider">{spec.category}</div>
-                  <h3 className="text-sm font-bold text-slate-900 mb-0.5 truncate">{spec.name}</h3>
-                  <div className="text-[12px] text-slate-500 truncate mb-4">{spec.designation}</div>
+                  <div className="inline-block bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-md mb-2 self-start tracking-wider uppercase">
+                    {spec.designation}
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mb-0.5 truncate">{spec.name}</h3>
+                  <div className="text-[12px] text-slate-600 font-medium truncate mb-4">
+                    {spec.designation}{spec.category && spec.category !== spec.designation ? ` • ${spec.category}` : ""}
+                  </div>
                   
                   <div className="mt-auto flex flex-col pt-3 border-t border-slate-100 gap-2">
                     <div className="flex items-center justify-between">
