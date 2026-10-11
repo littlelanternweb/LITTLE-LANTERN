@@ -90,13 +90,10 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
               </div>
               <div className="flex-1 pt-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00A693]/10 text-[#00A693] text-xs font-bold tracking-wider uppercase mb-3">
-                  {specialist.designation}
+                  {specialist.category || specialist.designation}
                 </div>
                 <h1 className="text-4xl sm:text-5xl font-display font-medium text-[#1C1917] tracking-tight">{specialist.name}</h1>
                 <p className="text-xl sm:text-2xl text-[#9A3412] font-semibold mt-2">{specialist.designation}</p>
-                {specialist.category && specialist.category !== specialist.designation && (
-                  <p className="text-sm sm:text-base text-slate-500 font-medium mt-1">{specialist.category}</p>
-                )}
                 
                 <div className="flex flex-wrap gap-2 mt-6">
                   {specialist.services.map(srv => (

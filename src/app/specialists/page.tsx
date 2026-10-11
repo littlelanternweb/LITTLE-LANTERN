@@ -79,8 +79,8 @@ export default async function SpecialistsPage(props: { searchParams: { q?: strin
                       )}
                       {/* Tags overlay */}
                       <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-1.5">
-                        <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-0.5 text-[11px] font-bold shadow-md tracking-wider uppercase">
-                          {s.designation}
+                        <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-0.5 text-[11px] font-bold shadow-md tracking-wider uppercase truncate max-w-[160px]" title={s.category || s.designation}>
+                          {s.category || s.designation}
                         </span>
                         <div className="flex flex-wrap gap-1 justify-end">
                           {s.services.slice(0, 1).map(srv => (
@@ -104,11 +104,6 @@ export default async function SpecialistsPage(props: { searchParams: { q?: strin
                         <span className="inline-flex items-center font-bold text-xs text-[#00A693] bg-[#00A693]/10 px-2 py-0.5 rounded tracking-wide uppercase">
                           {s.designation}
                         </span>
-                        {s.category && s.category !== s.designation && (
-                          <span className="text-[12px] font-medium text-slate-500 truncate max-w-[150px]">
-                            • {s.category}
-                          </span>
-                        )}
                       </div>
                       
                       <div className="mt-3 space-y-2 text-[12px] text-slate-600 flex-grow">

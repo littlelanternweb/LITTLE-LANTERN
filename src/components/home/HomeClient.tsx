@@ -215,14 +215,17 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                       <Users className="w-8 h-8" />
                     </div>
                   )}
+                  {/* Category overlay */}
+                  <div className="absolute top-3 left-3 z-10">
+                    <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-0.5 text-[11px] font-bold shadow-md tracking-wider uppercase truncate max-w-[160px]" title={spec.category || spec.designation}>
+                      {spec.category || spec.designation}
+                    </span>
+                  </div>
                 </div>
                 <div className="p-4 flex flex-col flex-grow">
-                  <div className="inline-block bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-md mb-2 self-start tracking-wider uppercase">
+                  <h3 className="text-base font-bold text-slate-900 mb-1 truncate">{spec.name}</h3>
+                  <div className="inline-block bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-md mb-4 self-start tracking-wider uppercase">
                     {spec.designation}
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900 mb-0.5 truncate">{spec.name}</h3>
-                  <div className="text-[12px] text-slate-600 font-medium truncate mb-4">
-                    {spec.designation}{spec.category && spec.category !== spec.designation ? ` • ${spec.category}` : ""}
                   </div>
                   
                   <div className="mt-auto flex flex-col pt-3 border-t border-slate-100 gap-2">
