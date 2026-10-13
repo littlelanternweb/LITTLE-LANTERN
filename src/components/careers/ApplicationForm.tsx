@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 const CATEGORY_MAP: Record<string, string[]> = {
   Psychologist: [
-    "Clinical Psychologist", "Child Psychologist", "Educational Psychologist",
+    "Clinical Psychologist", "Consultant Psychologist", "Child Psychologist", "Educational Psychologist",
     "Counsellor", "Child & Adolescent Counsellor", "Career Counsellor", "Parent & Family Counsellor"
   ],
   "Special Educator": [

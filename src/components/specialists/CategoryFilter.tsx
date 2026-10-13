@@ -26,6 +26,7 @@ const CATEGORY_GROUPS = [
     label: "Psychology",
     options: [
       "Clinical Psychologist",
+      "Consultant Psychologist",
       "Child Psychologist",
       "Educational Psychologist"
     ]

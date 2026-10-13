@@ -62,7 +62,7 @@ export function JobsClient({ initialApplications }: { initialApplications: any[]
 
   const FACULTY_CATEGORIES = [
     "Clinical Director", "Intake Coordinator",
-    "Clinical Psychologist", "Child Psychologist", "Counsellor", 
+    "Clinical Psychologist", "Consultant Psychologist", "Child Psychologist", "Counsellor", 
     "Child & Adolescent Counsellor", "Special or Remedial Educator", 
     "Educational Psychologist", "Career Counsellor", "Occupational Therapist", 
     "Speech & Language Therapist", "Behaviour Therapist", "ABA Therapist", 

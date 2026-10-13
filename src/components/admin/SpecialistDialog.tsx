@@ -146,6 +146,7 @@ export function SpecialistDialog({
                 </optgroup>
                 <optgroup label="Psychology">
                   <option value="Clinical Psychologist">Clinical Psychologist</option>
+                  <option value="Consultant Psychologist">Consultant Psychologist</option>
                   <option value="Child Psychologist">Child Psychologist</option>
                   <option value="Educational Psychologist">Educational Psychologist</option>
                 </optgroup>
