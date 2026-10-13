@@ -78,22 +78,24 @@ export default async function SpecialistsPage(props: { searchParams: { q?: strin
                         </div>
                       )}
                       {/* Tags overlay */}
-                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-1.5">
-                        <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-0.5 text-[11px] font-bold shadow-md tracking-wider uppercase truncate max-w-[160px]" title={s.category || s.designation}>
+                      <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-1.5 pointer-events-none">
+                        <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-1 text-[10px] sm:text-[11px] font-bold shadow-md tracking-wide uppercase leading-tight max-w-full">
                           {s.category || s.designation}
                         </span>
-                        <div className="flex flex-wrap gap-1 justify-end">
-                          {s.services.slice(0, 1).map(srv => (
-                            <span key={srv.id} className="inline-flex items-center rounded bg-white/95 backdrop-blur px-2 py-0.5 text-[11px] font-medium text-slate-700 shadow-sm truncate max-w-[110px]">
-                              {srv.name}
-                            </span>
-                          ))}
-                          {s.services.length > 1 && (
-                            <span className="inline-flex items-center rounded bg-white/95 backdrop-blur px-1.5 py-0.5 text-[11px] font-medium text-slate-500 shadow-sm">
-                              +{s.services.length - 1}
-                            </span>
-                          )}
-                        </div>
+                        {s.services && s.services.length > 0 && (
+                          <div className="flex flex-wrap gap-1 justify-end ml-auto">
+                            {s.services.slice(0, 1).map(srv => (
+                              <span key={srv.id} className="inline-flex items-center rounded bg-white/95 backdrop-blur px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-slate-700 shadow-sm truncate max-w-[110px]">
+                                {srv.name}
+                              </span>
+                            ))}
+                            {s.services.length > 1 && (
+                              <span className="inline-flex items-center rounded bg-white/95 backdrop-blur px-1.5 py-0.5 text-[10px] sm:text-[11px] font-medium text-slate-500 shadow-sm">
+                                +{s.services.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                     

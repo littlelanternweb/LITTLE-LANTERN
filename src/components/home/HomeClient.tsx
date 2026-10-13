@@ -216,8 +216,8 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                     </div>
                   )}
                   {/* Category overlay */}
-                  <div className="absolute top-3 left-3 z-10">
-                    <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-0.5 text-[11px] font-bold shadow-md tracking-wider uppercase truncate max-w-[160px]" title={spec.category || spec.designation}>
+                  <div className="absolute top-3 left-3 right-3 z-10 flex items-start">
+                    <span className="inline-flex items-center rounded-md bg-[#00A693] text-white px-2.5 py-1 text-[10px] sm:text-[11px] font-bold shadow-md tracking-wide uppercase leading-tight max-w-full">
                       {spec.category || spec.designation}
                     </span>
                   </div>
