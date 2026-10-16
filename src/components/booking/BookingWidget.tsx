@@ -66,7 +66,8 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
 
     const trimmedParent = parentName.trim();
     const trimmedEmail = email.trim();
-    const cleanPhone = phone.trim().replace(/\D/g, "");
+    const trimmedPhone = phone.trim();
+    const cleanPhone = trimmedPhone.replace(/\D/g, "");
     const trimmedRelationship = relationship.trim();
     const trimmedChild = childName.trim();
     const trimmedReason = reason.trim();
@@ -127,7 +128,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
           startTime: selectedSlot,
           parentName: trimmedParent,
           email: trimmedEmail,
-          phone: trimmedPhone,
+          phone: cleanPhone,
           relationship: trimmedRelationship,
           childName: trimmedChild,
           childAge: ageNum.toString(),
