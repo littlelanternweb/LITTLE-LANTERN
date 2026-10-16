@@ -26,7 +26,7 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
   });
 
   // 2. Fetch All Appointments
-  let aQuery: any = { status: { not: "CANCELLED" } };
+  let aQuery: any = { status: { in: ["CONFIRMED", "COMPLETED"] } };
   if (filter === "pending") {
     aQuery.paymentStatus = { in: ["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID"] };
   }

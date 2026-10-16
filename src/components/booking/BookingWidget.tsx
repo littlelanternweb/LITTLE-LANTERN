@@ -42,8 +42,70 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
     }
   }, [date, specialistId]);
 
+  const isFormValid = Boolean(
+    date &&
+    selectedSlot &&
+    parentName.trim().length >= 2 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    phone.trim().replace(/\D/g, "").length >= 10 &&
+    relationship.trim().length > 0 &&
+    childName.trim().length > 0 &&
+    childAge.trim().length > 0 &&
+    !isNaN(Number(childAge)) &&
+    Number(childAge) >= 0 &&
+    Number(childAge) <= 25 &&
+    childGender &&
+    reason.trim().length > 0
+  );
+
   const handleCheckout = async () => {
-    if (!date || !selectedSlot) return;
+    if (!date || !selectedSlot) {
+      toast.error("Please pick a consultation date and time slot first.");
+      return;
+    }
+
+    const trimmedParent = parentName.trim();
+    const trimmedEmail = email.trim();
+    const cleanPhone = phone.trim().replace(/\D/g, "");
+    const trimmedRelationship = relationship.trim();
+    const trimmedChild = childName.trim();
+    const trimmedReason = reason.trim();
+    const ageNum = parseInt(childAge, 10);
+
+    if (!trimmedParent || trimmedParent.length < 2) {
+      toast.error("Please enter the parent/guardian full name.");
+      return;
+    }
+    if (!cleanPhone || cleanPhone.length < 10) {
+      toast.error("Please enter a valid 10-digit phone number.");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    if (!trimmedRelationship) {
+      toast.error("Please specify your relationship to the child.");
+      return;
+    }
+    if (!trimmedChild) {
+      toast.error("Please enter the child's name.");
+      return;
+    }
+    if (isNaN(ageNum) || ageNum < 0 || ageNum > 25) {
+      toast.error("Please enter a valid child age between 0 and 25.");
+      return;
+    }
+    if (!childGender) {
+      toast.error("Please select the child's gender.");
+      return;
+    }
+    if (!trimmedReason) {
+      toast.error("Please describe the reason for your visit.");
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
@@ -63,20 +125,20 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
           specialistId,
           date: format(date, "yyyy-MM-dd"),
           startTime: selectedSlot,
-          parentName,
-          email,
-          phone,
-          relationship,
-          childName,
-          childAge,
+          parentName: trimmedParent,
+          email: trimmedEmail,
+          phone: trimmedPhone,
+          relationship: trimmedRelationship,
+          childName: trimmedChild,
+          childAge: ageNum.toString(),
           childGender,
-          reason,
-          additionalInfo,
+          reason: trimmedReason,
+          additionalInfo: additionalInfo.trim(),
         })
       });
       
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || "Checkout failed");
 
       // 3. Initialize Razorpay Checkout
       const options = {
@@ -90,7 +152,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
         handler: async function (response: any) {
           try {
             // 4. Verify payment on backend
-            await fetch("/api/verify-payment", {
+            const verifyRes = await fetch("/api/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -100,16 +162,28 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
                 razorpay_signature: response.razorpay_signature
               })
             });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok) {
+              throw new Error(verifyData.error || "Payment verification failed");
+            }
             toast.success("Booking confirmed successfully!");
             setIsSuccess(true);
-          } catch (err) {
-            toast.error("Payment verification failed");
+          } catch (err: any) {
+            toast.error(err.message || "Payment verification failed");
+          } finally {
+            setIsSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            setIsSubmitting(false);
+            toast.info("Payment was cancelled or closed. Appointment is not confirmed.");
           }
         },
         prefill: {
-          name: parentName,
-          email: email,
-          contact: phone,
+          name: trimmedParent,
+          email: trimmedEmail,
+          contact: cleanPhone,
         },
         theme: {
           color: "#00A693",
@@ -117,11 +191,14 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
       };
 
       const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.on("payment.failed", function (resp: any) {
+        setIsSubmitting(false);
+        toast.error("Payment failed: " + (resp.error?.description || "Transaction declined"));
+      });
       paymentObject.open();
       
     } catch (e: any) {
       toast.error(e.message || "Checkout failed");
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -136,7 +213,6 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
     });
   };
 
-  const isFormValid = parentName && email && phone && relationship && childName && childAge && childGender && reason;
   const finalAdvance = advanceAmount || Math.round(fee * 0.25);
 
   if (isSuccess) {
@@ -232,6 +308,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                  {slots.map(s => (
                    <button
+                     type="button"
                      key={s.startTime}
                      onClick={() => setSelectedSlot(s.startTime)}
                      className={`w-full py-2 px-1 rounded-lg text-[13px] font-medium border transition-colors ${
@@ -248,7 +325,18 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
         </section>
 
         {/* BOOKING FORM */}
-        <div className={`space-y-6 transition-all duration-300 ${(!date || !selectedSlot) ? 'opacity-40 pointer-events-none grayscale-[0.2]' : 'opacity-100'}`}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCheckout();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
+              e.preventDefault();
+            }
+          }}
+          className={`space-y-6 transition-all duration-300 ${(!date || !selectedSlot) ? 'opacity-40 pointer-events-none grayscale-[0.2]' : 'opacity-100'}`}
+        >
            
            <section>
               <h3 className="text-[13px] font-semibold text-slate-500 uppercase tracking-widest mb-3 border-b border-slate-100 pb-2">3. Parent Details</h3>
@@ -312,7 +400,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
                 <p className="text-xs text-slate-500">Balance at clinic: ₹{fee - finalAdvance}</p>
               </div>
               <Button 
-                onClick={handleCheckout}
+                type="submit"
                 disabled={isSubmitting || !isFormValid}
                 className="w-full sm:w-auto px-6 bg-[#00A693] hover:bg-[#047857] text-white font-medium h-12 rounded-lg transition-colors"
               >
@@ -321,7 +409,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
               </Button>
            </div>
 
-        </div>
+        </form>
 
       </div>
     </div>

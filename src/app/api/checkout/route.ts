@@ -17,6 +17,45 @@ export async function POST(req: Request) {
       childName, childAge, childGender, reason, additionalInfo 
     } = data;
 
+    // Strict validation
+    if (!specialistId || !date || !startTime) {
+      return NextResponse.json({ error: "Date and time slot are required." }, { status: 400 });
+    }
+
+    const trimmedParent = (parentName || "").trim();
+    const trimmedEmail = (email || "").trim().toLowerCase();
+    const cleanPhone = (phone || "").replace(/\D/g, "");
+    const trimmedRelationship = (relationship || "").trim();
+    const trimmedChild = (childName || "").trim();
+    const trimmedReason = (reason || "").trim();
+    const ageNum = parseInt(childAge, 10);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!trimmedParent || trimmedParent.length < 2) {
+      return NextResponse.json({ error: "Parent/guardian full name is required." }, { status: 400 });
+    }
+    if (!cleanPhone || cleanPhone.length < 10) {
+      return NextResponse.json({ error: "A valid 10-digit phone number is required." }, { status: 400 });
+    }
+    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
+      return NextResponse.json({ error: "A valid email address is required." }, { status: 400 });
+    }
+    if (!trimmedRelationship) {
+      return NextResponse.json({ error: "Relationship to child is required." }, { status: 400 });
+    }
+    if (!trimmedChild) {
+      return NextResponse.json({ error: "Child name is required." }, { status: 400 });
+    }
+    if (isNaN(ageNum) || ageNum < 0 || ageNum > 25) {
+      return NextResponse.json({ error: "A valid child age between 0 and 25 is required." }, { status: 400 });
+    }
+    if (!childGender) {
+      return NextResponse.json({ error: "Child gender is required." }, { status: 400 });
+    }
+    if (!trimmedReason) {
+      return NextResponse.json({ error: "Reason for consultation is required." }, { status: 400 });
+    }
+
     // 1. Double-check availability & duplicate booking
     const existingAppointment = await prisma.appointment.findFirst({
       where: { specialistId, date: new Date(date), startTime, status: { in: ["CONFIRMED", "COMPLETED"] } }
@@ -33,7 +72,7 @@ export async function POST(req: Request) {
     if (existingHold) {
       // Allow retry if this exact user already holds a PENDING appointment for this slot
       const myPending = await prisma.appointment.findFirst({
-        where: { specialistId, date: new Date(date), startTime, status: "PENDING", customer: { email } }
+        where: { specialistId, date: new Date(date), startTime, status: "PENDING", customer: { email: trimmedEmail } }
       });
       if (!myPending) {
         return NextResponse.json({ error: "Slot is currently being held by someone else" }, { status: 400 });
@@ -48,19 +87,19 @@ export async function POST(req: Request) {
 
     // 3. Create or Update Customer
     const customer = await prisma.customer.upsert({
-      where: { email },
-      update: { name: parentName, phone },
-      create: { name: parentName, email, phone }
+      where: { email: trimmedEmail },
+      update: { name: trimmedParent, phone: cleanPhone },
+      create: { name: trimmedParent, email: trimmedEmail, phone: cleanPhone }
     });
 
     // 4. Create Child
     const child = await prisma.child.create({
       data: {
         customerId: customer.id,
-        name: childName,
-        age: parseInt(childAge, 10) || null,
+        name: trimmedChild,
+        age: ageNum,
         gender: childGender,
-        relationship,
+        relationship: trimmedRelationship,
       }
     });
 
@@ -96,8 +135,8 @@ export async function POST(req: Request) {
           startTime,
           endTime: addMinutes(new Date(`1970-01-01T${startTime}:00`), 60).toTimeString().substring(0,5),
           status: "PENDING",
-          reason,
-          additionalInfo,
+          reason: trimmedReason,
+          additionalInfo: (additionalInfo || "").trim(),
         }
       });
     }

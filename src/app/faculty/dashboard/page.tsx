@@ -33,7 +33,7 @@ export default async function FacultyDashboard() {
     where: {
       specialistId: specialist.id,
       date: { gte: today },
-      status: { not: "CANCELLED" }
+      status: { in: ["CONFIRMED", "COMPLETED"] }
     },
     include: {
       child: true,

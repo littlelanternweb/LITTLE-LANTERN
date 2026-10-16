@@ -28,6 +28,7 @@ export default async function ReportsPage() {
 
   const [appointments, transactions, specialists] = await Promise.all([
     prisma.appointment.findMany({
+      where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
       orderBy: { date: 'desc' },
       include: {
         customer: true,

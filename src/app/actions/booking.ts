@@ -46,7 +46,7 @@ export async function getAvailableSlots(specialistId: string, dateString: string
         gte: startOfDay(date),
         lt: addMinutes(startOfDay(date), 24 * 60),
       },
-      status: { not: "CANCELLED" }
+      status: { in: ["CONFIRMED", "COMPLETED"] }
     }
   });
 
