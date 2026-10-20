@@ -40,9 +40,6 @@ export async function POST(req: Request) {
     if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
       return NextResponse.json({ error: "A valid email address is required." }, { status: 400 });
     }
-    if (!trimmedRelationship) {
-      return NextResponse.json({ error: "Relationship to child is required." }, { status: 400 });
-    }
     if (!trimmedChild) {
       return NextResponse.json({ error: "Child name is required." }, { status: 400 });
     }
@@ -51,9 +48,6 @@ export async function POST(req: Request) {
     }
     if (!childGender) {
       return NextResponse.json({ error: "Child gender is required." }, { status: 400 });
-    }
-    if (!trimmedReason) {
-      return NextResponse.json({ error: "Reason for consultation is required." }, { status: 400 });
     }
 
     // 1. Double-check availability & duplicate booking
@@ -99,7 +93,7 @@ export async function POST(req: Request) {
         name: trimmedChild,
         age: ageNum,
         gender: childGender,
-        relationship: trimmedRelationship,
+        relationship: trimmedRelationship || "Parent",
       }
     });
 
@@ -135,7 +129,7 @@ export async function POST(req: Request) {
           startTime,
           endTime: addMinutes(new Date(`1970-01-01T${startTime}:00`), 60).toTimeString().substring(0,5),
           status: "PENDING",
-          reason: trimmedReason,
+          reason: trimmedReason || "General Consultation",
           additionalInfo: (additionalInfo || "").trim(),
         }
       });

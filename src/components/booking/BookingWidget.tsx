@@ -48,14 +48,12 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
     parentName.trim().length >= 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     phone.trim().replace(/\D/g, "").length >= 10 &&
-    relationship.trim().length > 0 &&
     childName.trim().length > 0 &&
     childAge.trim().length > 0 &&
     !isNaN(Number(childAge)) &&
     Number(childAge) >= 0 &&
     Number(childAge) <= 25 &&
-    childGender &&
-    reason.trim().length > 0
+    childGender
   );
 
   const handleCheckout = async () => {
@@ -86,10 +84,6 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
       toast.error("Please enter a valid email address.");
       return;
     }
-    if (!trimmedRelationship) {
-      toast.error("Please specify your relationship to the child.");
-      return;
-    }
     if (!trimmedChild) {
       toast.error("Please enter the child's name.");
       return;
@@ -100,10 +94,6 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
     }
     if (!childGender) {
       toast.error("Please select the child's gender.");
-      return;
-    }
-    if (!trimmedReason) {
-      toast.error("Please describe the reason for your visit.");
       return;
     }
 
@@ -129,11 +119,11 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
           parentName: trimmedParent,
           email: trimmedEmail,
           phone: cleanPhone,
-          relationship: trimmedRelationship,
+          relationship: trimmedRelationship || "Parent",
           childName: trimmedChild,
           childAge: ageNum.toString(),
           childGender,
-          reason: trimmedReason,
+          reason: trimmedReason || "General Consultation",
           additionalInfo: additionalInfo.trim(),
         })
       });
@@ -355,8 +345,8 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
                    <Input type="email" value={email} onChange={e => setEmail(e.target.value)} className="h-10 text-sm rounded-lg" required />
                  </div>
                  <div className="space-y-1.5">
-                   <Label className="text-xs text-slate-600">Relationship to Child</Label>
-                   <Input value={relationship} onChange={e => setRelationship(e.target.value)} className="h-10 text-sm rounded-lg" required />
+                   <Label className="text-xs text-slate-600">Relationship to Child <span className="text-slate-400 font-normal">(Optional)</span></Label>
+                   <Input value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="e.g. Mother, Father, Guardian" className="h-10 text-sm rounded-lg" />
                  </div>
               </div>
            </section>
@@ -388,8 +378,8 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
                    </select>
                  </div>
                  <div className="space-y-1.5">
-                   <Label className="text-xs text-slate-600">Reason for Visit</Label>
-                   <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="Briefly describe issue..." className="h-10 text-sm rounded-lg" required />
+                   <Label className="text-xs text-slate-600">Reason for Visit <span className="text-slate-400 font-normal">(Optional)</span></Label>
+                   <Input value={reason} onChange={e => setReason(e.target.value)} placeholder="Briefly describe issue (optional)..." className="h-10 text-sm rounded-lg" />
                  </div>
               </div>
            </section>
