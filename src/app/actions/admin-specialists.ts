@@ -13,6 +13,9 @@ export async function createSpecialist(data: any) {
     
     // Ensure advanceAmount is float
     if (rest.advanceAmount) rest.advanceAmount = parseFloat(rest.advanceAmount);
+    if (!rest.designation || !rest.designation.trim()) {
+      rest.designation = "Clinical Director";
+    }
     
     const specialist = await prisma.specialist.create({
       data: {
@@ -44,6 +47,9 @@ export async function updateSpecialist(id: string, data: any) {
     const { services, ...rest } = data;
     
     if (rest.advanceAmount) rest.advanceAmount = parseFloat(rest.advanceAmount);
+    if (!rest.designation || !rest.designation.trim()) {
+      rest.designation = "Clinical Director";
+    }
     
     // For simplicity, we just set the new services array (replacing old ones)
     const specialist = await prisma.specialist.update({

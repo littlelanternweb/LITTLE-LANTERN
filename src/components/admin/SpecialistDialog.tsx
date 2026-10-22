@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +24,7 @@ export function SpecialistDialog({
   const [formData, setFormData] = useState({
     name: specialist?.name || "",
     category: specialist?.category || "Clinical Psychologist",
-    designation: specialist?.designation || "",
+    designation: specialist?.designation || "Clinical Director",
     qualifications: specialist?.qualifications || "",
     experience: specialist?.experience || 0,
     specialization: specialist?.specialization || "",
@@ -38,6 +38,28 @@ export function SpecialistDialog({
     advanceAmount: specialist?.advanceAmount || 500,
     status: specialist?.status || "PENDING_APPROVAL",
   });
+
+  useEffect(() => {
+    if (open) {
+      setFormData({
+        name: specialist?.name || "",
+        category: specialist?.category || "Clinical Psychologist",
+        designation: specialist?.designation || "Clinical Director",
+        qualifications: specialist?.qualifications || "",
+        experience: specialist?.experience || 0,
+        specialization: specialist?.specialization || "",
+        languages: specialist?.languages || "",
+        bio: specialist?.bio || "",
+        consultationFee: specialist?.consultationFee || 0,
+        consultationType: specialist?.consultationType || "In-Person",
+        imageUrl: specialist?.imageUrl || "",
+        services: specialist?.services?.map((s: any) => s.id) || [],
+        email: specialist?.email || "",
+        advanceAmount: specialist?.advanceAmount || 500,
+        status: specialist?.status || "PENDING_APPROVAL",
+      });
+    }
+  }, [open, specialist]);
 
   const handleChange = (e: any) => {
     const { name, value } = e.target;

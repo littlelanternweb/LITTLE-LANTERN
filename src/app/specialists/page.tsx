@@ -104,7 +104,7 @@ export default async function SpecialistsPage(props: { searchParams: { q?: strin
                       <h3 className="text-base font-bold text-slate-900 group-hover:text-primary transition-colors truncate">{s.name}</h3>
                       <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                         <span className="inline-flex items-center font-bold text-xs text-[#00A693] bg-[#00A693]/10 px-2 py-0.5 rounded tracking-wide uppercase">
-                          {s.designation}
+                          {s.designation || s.category}
                         </span>
                       </div>
                       

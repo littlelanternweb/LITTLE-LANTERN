@@ -69,7 +69,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
           <span>/</span>
           <Link href="/specialists" className="hover:text-[#1C1917] transition-colors">Specialists</Link>
           <span>/</span>
-          <span className="text-[#1C1917] font-semibold">{specialist.name} ({specialist.designation})</span>
+          <span className="text-[#1C1917] font-semibold">{specialist.name} ({specialist.designation || specialist.category})</span>
         </div>
 
         {/* Row 1: Specialist profile info + sidebar */}
@@ -93,7 +93,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
                   {specialist.category || specialist.designation}
                 </div>
                 <h1 className="text-4xl sm:text-5xl font-display font-medium text-[#1C1917] tracking-tight">{specialist.name}</h1>
-                <p className="text-xl sm:text-2xl text-[#9A3412] font-semibold mt-2">{specialist.designation}</p>
+                <p className="text-xl sm:text-2xl text-[#9A3412] font-semibold mt-2">{specialist.designation || specialist.category}</p>
                 
                 <div className="flex flex-wrap gap-2 mt-6">
                   {specialist.services.map(srv => (

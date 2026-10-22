@@ -225,7 +225,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                 <div className="p-4 flex flex-col flex-grow">
                   <h3 className="text-base font-bold text-slate-900 mb-1 truncate">{spec.name}</h3>
                   <div className="inline-block bg-primary/10 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-md mb-4 self-start tracking-wider uppercase">
-                    {spec.designation}
+                    {spec.designation || spec.category}
                   </div>
                   
                   <div className="mt-auto flex flex-col pt-3 border-t border-slate-100 gap-2">
