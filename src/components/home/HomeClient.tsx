@@ -84,7 +84,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
               </motion.div>
               
               <motion.h1 variants={fadeUp} className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 mb-4 leading-[1.15]">
-                Helping children grow with <span className="text-primary">confidence.</span>
+                Helping People grow with <span className="text-primary">confidence</span>
               </motion.h1>
               
               <motion.p variants={fadeUp} className="text-base text-slate-600 mb-6 leading-relaxed max-w-md">
