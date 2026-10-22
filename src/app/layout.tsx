@@ -13,12 +13,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "My Lantern | Child Consultation Centre in Wandoor, Kerala",
+    default: "My Lantern | Child & Family Consultation Centre in Wandoor, Kerala",
     template: "%s | My Lantern",
   },
-  description: "A premium child consultation centre in Wandoor, Kerala. Expert guidance in child counselling, special education, speech therapy, and psychometric testing.",
+  description: "A premium child & family consultation centre in Wandoor, Kerala. Expert guidance in child counselling, special education, speech therapy, and psychometric testing.",
   keywords: [
-    "Child Consultation Centre", "Child Psychology", "Special Educator", 
+    "Child & Family Consultation Centre", "Child Consultation Centre", "Child Psychology", "Special Educator", 
     "Speech Therapy", "Child Counselling", "Psychometric Testing", 
     "Career Counselling", "Wandoor", "Kerala", "My Lantern"
   ],
@@ -28,14 +28,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "https://www.mylantern.in",
-    title: "My Lantern | Child Consultation Centre in Wandoor, Kerala",
-    description: "Expert guidance for every child's unique journey. A premium child consultation centre in Wandoor, Kerala.",
+    title: "My Lantern | Child & Family Consultation Centre in Wandoor, Kerala",
+    description: "Expert guidance for every child's unique journey. A premium child & family consultation centre in Wandoor, Kerala.",
     siteName: "My Lantern",
   },
   twitter: {
     card: "summary_large_image",
-    title: "My Lantern | Child Consultation Centre",
-    description: "Expert guidance for every child's unique journey. A premium child consultation centre in Wandoor, Kerala.",
+    title: "My Lantern | Child & Family Consultation Centre",
+    description: "Expert guidance for every child's unique journey. A premium child & family consultation centre in Wandoor, Kerala.",
   },
   robots: {
     index: true,

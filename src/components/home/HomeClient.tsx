@@ -80,7 +80,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
             >
               <motion.div variants={fadeUp} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[13px] font-medium mb-4">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Child Consultation Centre
+                Child & Family Consultation Centre
               </motion.div>
               
               <motion.h1 variants={fadeUp} className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 mb-4 leading-[1.15]">

@@ -109,7 +109,7 @@ const premiumWrapper = (content: string) => `
     </div>
     <div class="footer">
       <strong>My Lantern</strong><br/>
-      Child Consultation Centre<br/>
+      Child & Family Consultation Centre<br/>
       Wandoor, Kerala 679328<br/><br/>
       9061757373<br/>
       WhatsApp: +91 90617 57373

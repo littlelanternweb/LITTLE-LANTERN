@@ -15,7 +15,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 
   return {
     title: `${specialist.name} - ${specialist.designation} | My Lantern, Kerala`,
-    description: `Book a consultation with ${specialist.name}, ${specialist.designation} at My Lantern Child Consultation Centre in Wandoor, Kerala. Expertise: ${specialist.specialization}.`,
+    description: `Book a consultation with ${specialist.name}, ${specialist.designation} at My Lantern Child & Family Consultation Centre in Wandoor, Kerala. Expertise: ${specialist.specialization}.`,
     keywords: [specialist.name, specialist.designation, specialist.category, "Wandoor", "Kerala", "My Lantern"],
     openGraph: {
       title: `${specialist.name} - ${specialist.designation} | My Lantern`,
@@ -44,7 +44,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
     "url": `https://www.mylantern.in/specialists/${specialist.id}`,
     "worksFor": {
       "@type": "MedicalClinic",
-      "name": "My Lantern Child Consultation Centre",
+      "name": "My Lantern Child & Family Consultation Centre",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Wandoor",
