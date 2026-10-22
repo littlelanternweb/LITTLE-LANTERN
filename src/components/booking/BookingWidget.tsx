@@ -42,9 +42,24 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
     }
   }, [date, specialistId]);
 
+  // Filter out any past slots if the chosen date is today
+  const visibleSlots = slots.filter(s => {
+    if (!date) return true;
+    const selectedDateStr = format(date, "yyyy-MM-dd");
+    const now = new Date();
+    const istDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (selectedDateStr < istDate) return false;
+    if (selectedDateStr === istDate) {
+      const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+      return s.startTime > istTime;
+    }
+    return true;
+  });
+
   const isFormValid = Boolean(
     date &&
     selectedSlot &&
+    visibleSlots.some(s => s.startTime === selectedSlot) &&
     parentName.trim().length >= 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     phone.trim().replace(/\D/g, "").length >= 10 &&
@@ -59,6 +74,16 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
   const handleCheckout = async () => {
     if (!date || !selectedSlot) {
       toast.error("Please pick a consultation date and time slot first.");
+      return;
+    }
+
+    const selectedDateStr = format(date, "yyyy-MM-dd");
+    const now = new Date();
+    const istDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+    if (selectedDateStr < istDate || (selectedDateStr === istDate && selectedSlot <= istTime)) {
+      toast.error("The selected time slot has already passed. Please choose an upcoming time slot.");
+      setSelectedSlot(null);
       return;
     }
 
@@ -289,7 +314,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
               <div className="border border-slate-100 rounded-xl h-24 flex items-center justify-center bg-slate-50">
                 <Loader2 className="w-5 h-5 animate-spin text-primary" />
               </div>
-           ) : slots.length === 0 ? (
+           ) : visibleSlots.length === 0 ? (
               <div className="border border-slate-100 rounded-xl py-6 flex flex-col items-center justify-center bg-slate-50 text-center">
                 <span className="text-xl mb-1">😔</span>
                 <p className="text-[13px] font-medium text-slate-600">No slots available</p>
@@ -297,7 +322,7 @@ export function BookingWidget({ specialistId, fee, advanceAmount }: { specialist
               </div>
            ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                 {slots.map(s => (
+                 {visibleSlots.map(s => (
                    <button
                      type="button"
                      key={s.startTime}

@@ -22,6 +22,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Date and time slot are required." }, { status: 400 });
     }
 
+    // Verify slot is not in the past (using IST timezone)
+    const now = new Date();
+    const istDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+    if (date < istDate || (date === istDate && startTime <= istTime)) {
+      return NextResponse.json({ error: "The selected time slot has already passed. Please choose an upcoming slot." }, { status: 400 });
+    }
+
     const trimmedParent = (parentName || "").trim();
     const trimmedEmail = (email || "").trim().toLowerCase();
     const cleanPhone = (phone || "").replace(/\D/g, "");

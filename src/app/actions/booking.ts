@@ -5,6 +5,15 @@ import { addMinutes, format, parse, isBefore, isAfter, startOfDay } from "date-f
 
 export async function getAvailableSlots(specialistId: string, dateString: string) {
   // dateString is "yyyy-MM-dd"
+  const now = new Date();
+  const istDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+
+  // If selected date is in the past, return empty
+  if (dateString < istDate) {
+    return [];
+  }
+
   const date = new Date(dateString);
   const dayOfWeek = date.getDay(); // 0-6
 
@@ -76,6 +85,11 @@ export async function getAvailableSlots(specialistId: string, dateString: string
 
   // Filter available
   return allSlots.filter(slot => {
+    // If date is today, remove past hours/slots
+    if (dateString === istDate && slot.startTime <= istTime) {
+      return false;
+    }
+
     // Check if whole day is locked
     const isWholeDayLocked = lockedSlots.some(l => l.startTime === null && l.endTime === null);
     if (isWholeDayLocked) return false;
