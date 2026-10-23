@@ -4,16 +4,16 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download } from "lucide-react";
+import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download, Plus, Check } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { markBalanceReceived, editOfflinePayment } from "@/app/actions/admin-appointments";
+import { markBalanceReceived, editOfflinePayment, recordManualPayment } from "@/app/actions/admin-appointments";
 import { generateInvoice } from "@/app/actions/admin-invoices";
 
-export function PaymentsClient({ initialAppointments, initialTransactions, initialFilter }: any) {
+export function PaymentsClient({ initialAppointments, initialTransactions, allAppointments, initialFilter }: any) {
   const [view, setView] = useState(initialFilter === "pending" ? "appointments" : "transactions");
   const [appointments, setAppointments] = useState(initialAppointments);
   const [transactions, setTransactions] = useState(initialTransactions);
@@ -45,6 +45,116 @@ export function PaymentsClient({ initialAppointments, initialTransactions, initi
   const [editDate, setEditDate] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editRef, setEditRef] = useState("");
+
+  // Manual Payment State
+  const [manualPaymentOpen, setManualPaymentOpen] = useState(false);
+  const [selectedAptId, setSelectedAptId] = useState("");
+  const [manualAmount, setManualAmount] = useState<number | "">("");
+  const [manualType, setManualType] = useState<"ADVANCE" | "BALANCE" | "FULL">("BALANCE");
+  const [manualMethod, setManualMethod] = useState("CASH");
+  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 16));
+  const [manualRef, setManualRef] = useState("");
+  const [manualNotes, setManualNotes] = useState("");
+  const [sendEmailReceipt, setSendEmailReceipt] = useState(true);
+  const [aptSearchQuery, setAptSearchQuery] = useState("");
+  const [manualLoading, setManualLoading] = useState(false);
+
+  const candidateAppointments = allAppointments || appointments;
+  const selectedAppointment = candidateAppointments.find((a: any) => a.id === selectedAptId);
+  const selectedRemaining = selectedAppointment 
+    ? Math.max(0, selectedAppointment.totalAmount - (selectedAppointment.advancePaid + selectedAppointment.balancePaid))
+    : 0;
+
+  const handleOpenManualPayment = (preselectedApt?: any) => {
+    if (preselectedApt) {
+      setSelectedAptId(preselectedApt.id);
+      const rem = Math.max(0, preselectedApt.totalAmount - (preselectedApt.advancePaid + preselectedApt.balancePaid));
+      setManualType(rem > 0 ? "BALANCE" : "FULL");
+      setManualAmount(rem > 0 ? rem : preselectedApt.totalAmount);
+    } else {
+      setSelectedAptId("");
+      setManualAmount("");
+      setManualType("BALANCE");
+    }
+    setManualMethod("CASH");
+    setManualDate(new Date().toISOString().slice(0, 16));
+    setManualRef("");
+    setManualNotes("");
+    setSendEmailReceipt(true);
+    setAptSearchQuery("");
+    setManualPaymentOpen(true);
+  };
+
+  const handleSelectAppointment = (aptId: string) => {
+    setSelectedAptId(aptId);
+    const apt = candidateAppointments.find((a: any) => a.id === aptId);
+    if (apt) {
+      const remaining = Math.max(0, apt.totalAmount - (apt.advancePaid + apt.balancePaid));
+      if (manualType === "ADVANCE") {
+        setManualAmount(apt.specialist?.advanceAmount || Math.round(apt.totalAmount * 0.25) || 500);
+      } else if (manualType === "FULL") {
+        setManualAmount(apt.totalAmount || 0);
+      } else {
+        setManualAmount(remaining > 0 ? remaining : apt.totalAmount);
+      }
+    }
+  };
+
+  const handleTypeChange = (type: "ADVANCE" | "BALANCE" | "FULL") => {
+    setManualType(type);
+    if (selectedAppointment) {
+      const remaining = Math.max(0, selectedAppointment.totalAmount - (selectedAppointment.advancePaid + selectedAppointment.balancePaid));
+      if (type === "ADVANCE") {
+        setManualAmount(selectedAppointment.specialist?.advanceAmount || Math.round(selectedAppointment.totalAmount * 0.25) || 500);
+      } else if (type === "FULL") {
+        setManualAmount(selectedAppointment.totalAmount || 0);
+      } else {
+        setManualAmount(remaining > 0 ? remaining : selectedAppointment.totalAmount);
+      }
+    }
+  };
+
+  const handleRecordManualPayment = async () => {
+    if (!selectedAptId) {
+      return toast.error("Please select an appointment");
+    }
+    if (manualAmount === "" || Number(manualAmount) <= 0) {
+      return toast.error("Please enter a valid amount greater than 0");
+    }
+
+    setManualLoading(true);
+    const res = await recordManualPayment({
+      appointmentId: selectedAptId,
+      amount: Number(manualAmount),
+      paymentType: manualType,
+      method: manualMethod,
+      date: manualDate,
+      reference: manualRef,
+      notes: manualNotes,
+      sendEmail: sendEmailReceipt,
+    });
+    setManualLoading(false);
+
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success("Payment recorded successfully!");
+      setManualPaymentOpen(false);
+      setTimeout(() => window.location.reload(), 1000);
+    }
+  };
+
+  const filteredSelectableAppointments = candidateAppointments.filter((a: any) => {
+    if (!aptSearchQuery) return true;
+    const q = aptSearchQuery.toLowerCase();
+    return (
+      a.id.toLowerCase().includes(q) ||
+      a.child?.name?.toLowerCase().includes(q) ||
+      a.customer?.name?.toLowerCase().includes(q) ||
+      a.customer?.phone?.toLowerCase().includes(q) ||
+      a.specialist?.name?.toLowerCase().includes(q)
+    );
+  });
 
   const filteredAppointments = appointments.filter((apt: any) => {
     const searchLower = search.toLowerCase();
@@ -109,9 +219,18 @@ export function PaymentsClient({ initialAppointments, initialTransactions, initi
           <h1 className="text-3xl font-display font-medium text-slate-900 tracking-tight">Payment Management</h1>
           <p className="text-slate-500 mt-2">Manage appointments financials, record balance, and edit transactions.</p>
         </div>
-        <div className="flex bg-slate-100 p-1 rounded-lg">
-          <button onClick={() => setView("appointments")} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${view === "appointments" ? "bg-white shadow text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Appointments</button>
-          <button onClick={() => setView("transactions")} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${view === "transactions" ? "bg-white shadow text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Transactions</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button 
+            onClick={() => handleOpenManualPayment()}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm font-medium h-9 px-4"
+          >
+            <Plus className="w-4 h-4 mr-1.5" /> Add Payment Manually
+          </Button>
+
+          <div className="flex bg-slate-100 p-1 rounded-lg">
+            <button onClick={() => setView("appointments")} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${view === "appointments" ? "bg-white shadow text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Appointments</button>
+            <button onClick={() => setView("transactions")} className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${view === "transactions" ? "bg-white shadow text-slate-900" : "text-slate-500 hover:text-slate-700"}`}>Transactions</button>
+          </div>
         </div>
       </div>
 
@@ -198,13 +317,15 @@ export function PaymentsClient({ initialAppointments, initialTransactions, initi
                             <Button asChild size="sm" variant="outline" className="h-8">
                               <Link href={`/admin/appointments/${apt.id}`}><Eye className="w-3 h-3 mr-1.5" /> View</Link>
                             </Button>
-                            {remaining > 0 && apt.status !== "CANCELLED" && (
-                              <Button size="sm" onClick={() => {
-                                setPayApt(apt);
-                                setPayAmount(remaining);
-                                setPayMethod("CASH");
-                              }} className="h-8 bg-emerald-600 hover:bg-emerald-700">Record Balance</Button>
-                            )}
+                            {remaining > 0 && apt.status !== "CANCELLED" ? (
+                              <Button size="sm" onClick={() => handleOpenManualPayment(apt)} className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white">
+                                <CreditCard className="w-3 h-3 mr-1.5" /> Record Payment
+                              </Button>
+                            ) : apt.status !== "CANCELLED" ? (
+                              <Button size="sm" variant="outline" onClick={() => handleOpenManualPayment(apt)} className="h-8 text-slate-600">
+                                <Plus className="w-3 h-3 mr-1.5" /> Add Payment
+                              </Button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -330,6 +451,210 @@ export function PaymentsClient({ initialAppointments, initialTransactions, initi
             <div className="space-y-2"><Label>Reference Number</Label><Input value={editRef} onChange={e => setEditRef(e.target.value)} placeholder="Txn ID, Cheque No, etc." /></div>
             <div className="space-y-2"><Label>Notes</Label><Input value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Optional notes" /></div>
             <Button onClick={handleEditTx} disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700">Save Changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ADD PAYMENT MANUALLY MODAL */}
+      <Dialog open={manualPaymentOpen} onOpenChange={(open) => !open && setManualPaymentOpen(false)}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-slate-900 text-lg">
+              <CreditCard className="w-5 h-5 text-emerald-600" />
+              Add Payment Manually
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* 1. Appointment Selection */}
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Select Appointment *</Label>
+              
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
+                <Input
+                  placeholder="Type patient, parent, phone, or ID to filter..."
+                  value={aptSearchQuery}
+                  onChange={(e) => setAptSearchQuery(e.target.value)}
+                  className="pl-8 text-xs bg-slate-50 h-9 mb-2"
+                />
+              </div>
+
+              <select
+                value={selectedAptId}
+                onChange={(e) => handleSelectAppointment(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">-- Choose an Appointment --</option>
+                {filteredSelectableAppointments.map((apt: any) => {
+                  const remaining = Math.max(0, apt.totalAmount - (apt.advancePaid + apt.balancePaid));
+                  const dateStr = apt.date ? format(new Date(apt.date), "MMM d") : "";
+                  return (
+                    <option key={apt.id} value={apt.id}>
+                      {apt.child?.name || "Child"} (Parent: {apt.customer?.name || "Parent"}) • {apt.specialist?.name} • {dateStr} • Fee: ₹{apt.totalAmount} (Due: ₹{remaining})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Selected Appointment Summary Card */}
+            {selectedAppointment && (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="font-bold text-slate-900 text-sm">{selectedAppointment.child?.name}</span>
+                    <span className="text-slate-500 ml-1.5">(Parent: {selectedAppointment.customer?.name} • {selectedAppointment.customer?.phone})</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-slate-400">#{selectedAppointment.id.slice(-6)}</span>
+                </div>
+                <div className="text-slate-600">
+                  Specialist: <span className="font-medium text-slate-800">{selectedAppointment.specialist?.name}</span> ({selectedAppointment.specialist?.designation})
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-slate-700">
+                  <div>Total: <span className="font-semibold text-slate-900">₹{selectedAppointment.totalAmount}</span></div>
+                  <div>Paid: <span className="font-semibold text-emerald-600">₹{selectedAppointment.advancePaid + selectedAppointment.balancePaid}</span></div>
+                  <div>Remaining: <span className="font-bold text-amber-600">₹{selectedRemaining}</span></div>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  {selectedRemaining > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setManualAmount(selectedRemaining)}
+                      className="px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-emerald-700 hover:bg-emerald-50 transition-colors"
+                    >
+                      Fill Remaining (₹{selectedRemaining})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setManualAmount(selectedAppointment.totalAmount)}
+                    className="px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                  >
+                    Fill Total (₹{selectedAppointment.totalAmount})
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 2. Payment Type */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Payment Type</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(["BALANCE", "ADVANCE", "FULL"] as const).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => handleTypeChange(type)}
+                    className={`py-2 px-3 text-xs font-medium rounded-lg border text-center transition-all ${
+                      manualType === type
+                        ? "bg-emerald-50 border-emerald-500 text-emerald-700 font-bold shadow-sm"
+                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {type === "BALANCE" ? "Balance" : type === "ADVANCE" ? "Advance" : "Full Fee"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Amount & Method */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Amount Received (₹) *</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">₹</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 1500"
+                    value={manualAmount}
+                    onChange={(e) => setManualAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                    className="pl-7 font-bold text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Payment Method *</Label>
+                <select
+                  value={manualMethod}
+                  onChange={(e) => setManualMethod(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+                  <option value="CARD">Card (POS Terminal)</option>
+                  <option value="BANK_TRANSFER">Bank Transfer (NEFT/IMPS)</option>
+                  <option value="CHEQUE">Cheque</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 4. Date & Time */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Payment Date & Time</Label>
+              <Input
+                type="datetime-local"
+                value={manualDate}
+                onChange={(e) => setManualDate(e.target.value)}
+                className="text-xs"
+              />
+            </div>
+
+            {/* 5. Reference Number */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Reference / Txn ID (Optional)</Label>
+              <Input
+                placeholder="e.g. UPI Ref / Cheque No / Bank UTR"
+                value={manualRef}
+                onChange={(e) => setManualRef(e.target.value)}
+                className="text-xs"
+              />
+            </div>
+
+            {/* 6. Notes */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Notes (Optional)</Label>
+              <Input
+                placeholder="e.g. Received at clinic reception desk"
+                value={manualNotes}
+                onChange={(e) => setManualNotes(e.target.value)}
+                className="text-xs"
+              />
+            </div>
+
+            {/* 7. Send Email Checkbox */}
+            <label className="flex items-center gap-2 pt-1 text-xs text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={sendEmailReceipt}
+                onChange={(e) => setSendEmailReceipt(e.target.checked)}
+                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+              />
+              <span>Send payment receipt & confirmation email to parent</span>
+            </label>
+
+            <div className="pt-2 flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setManualPaymentOpen(false)}
+                className="flex-1"
+                disabled={manualLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleRecordManualPayment}
+                disabled={manualLoading || !selectedAptId || !manualAmount}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+              >
+                {manualLoading ? "Recording..." : "Record Payment"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

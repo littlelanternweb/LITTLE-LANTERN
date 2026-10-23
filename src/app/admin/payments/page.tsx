@@ -25,13 +25,14 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
     }
   });
 
-  // 2. Fetch All Appointments
-  let aQuery: any = { status: { in: ["CONFIRMED", "COMPLETED"] } };
+  // 2. Fetch Appointments for the table
+  let aQuery: any = { status: { in: ["CONFIRMED", "COMPLETED", "PENDING"] } };
   if (filter === "pending") {
     aQuery.paymentStatus = { in: ["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID"] };
   }
   if (dateFilter) {
-    aQuery.date = { gte: startOfDay(new Date(dateFilter)), lte: endOfDay(new Date(dateFilter)) };
+    const { start, end } = getISTDayRange(dateFilter);
+    aQuery.date = { gte: start, lte: end };
   }
   const appointments = await prisma.appointment.findMany({
     where: aQuery,
@@ -44,10 +45,24 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
     },
   });
 
+  // 3. Fetch all active appointments for manual payment selector
+  const allAppointments = await prisma.appointment.findMany({
+    where: { status: { not: "CANCELLED" } },
+    orderBy: { date: "desc" },
+    take: 150,
+    include: {
+      customer: true,
+      child: true,
+      specialist: true,
+      transactions: true
+    }
+  });
+
   return (
     <PaymentsClient 
       initialAppointments={appointments} 
       initialTransactions={transactions} 
+      allAppointments={allAppointments}
       initialFilter={filter}
     />
   );

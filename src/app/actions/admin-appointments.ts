@@ -222,6 +222,140 @@ export async function markBalanceReceived(appointmentId: string, amount: number,
   }
 }
 
+export async function recordManualPayment(data: {
+  appointmentId: string;
+  amount: number;
+  paymentType: "ADVANCE" | "BALANCE" | "FULL";
+  method: string;
+  date?: string;
+  reference?: string;
+  notes?: string;
+  sendEmail?: boolean;
+}) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const { appointmentId, amount, paymentType, method, date, reference, notes, sendEmail = true } = data;
+    if (!appointmentId) return { error: "Please select an appointment" };
+    if (!amount || Number(amount) <= 0) return { error: "Payment amount must be greater than zero" };
+
+    const apt = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
+      include: { customer: true, child: true, specialist: true }
+    });
+    if (!apt) return { error: "Appointment not found" };
+
+    const numAmount = Number(amount);
+    let newAdvancePaid = apt.advancePaid;
+    let newBalancePaid = apt.balancePaid;
+
+    if (paymentType === "ADVANCE") {
+      newAdvancePaid = apt.advancePaid + numAmount;
+    } else {
+      newBalancePaid = apt.balancePaid + numAmount;
+    }
+
+    const totalPaid = newAdvancePaid + newBalancePaid;
+    let paymentStatus = apt.paymentStatus;
+    if (apt.totalAmount > 0 && totalPaid >= apt.totalAmount) {
+      paymentStatus = "FULLY_PAID";
+    } else if (newAdvancePaid > 0 && newBalancePaid === 0) {
+      paymentStatus = "ADVANCE_PAID";
+    } else if (totalPaid > 0) {
+      paymentStatus = "PARTIALLY_PAID";
+    }
+
+    // Create Transaction
+    const transaction = await prisma.transaction.create({
+      data: {
+        appointmentId,
+        amount: numAmount,
+        type: paymentType,
+        method: method || "CASH",
+        status: "SUCCESS",
+        reference: reference?.trim() || null,
+        notes: notes?.trim() || null,
+        date: date ? new Date(date) : new Date(),
+      }
+    });
+
+    // Ensure payment record exists for legacy queries
+    await prisma.payment.upsert({
+      where: { appointmentId },
+      update: {
+        status: "SUCCESS"
+      },
+      create: {
+        appointmentId,
+        razorpayOrderId: `manual_${Date.now()}`,
+        razorpayPaymentId: reference?.trim() || `manual_${Date.now()}`,
+        amount: numAmount,
+        status: "SUCCESS"
+      }
+    });
+
+    // Update Appointment
+    const updatedApt = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: {
+        advancePaid: newAdvancePaid,
+        balancePaid: newBalancePaid,
+        paymentStatus,
+        ...(apt.status === "PENDING" ? { status: "CONFIRMED" } : {})
+      },
+      include: { customer: true, child: true, specialist: true }
+    });
+
+    await logActivity(
+      "MANUAL_PAYMENT_RECORDED",
+      appointmentId,
+      `Amount: ₹${numAmount}, Type: ${paymentType}, Method: ${method}, Ref: ${reference || "N/A"}`
+    );
+
+    // Send confirmation email if requested
+    if (sendEmail !== false && updatedApt.customer?.email) {
+      try {
+        const { emailTemplates } = await import("@/lib/email");
+        const dateStr = updatedApt.date.toLocaleDateString();
+        const remaining = Math.max(0, updatedApt.totalAmount - (updatedApt.advancePaid + updatedApt.balancePaid));
+        await emailTemplates.paymentConfirmed(
+          updatedApt.customer.email,
+          updatedApt.customer.name,
+          updatedApt.child.name,
+          updatedApt.specialist.name,
+          dateStr,
+          updatedApt.startTime,
+          "",
+          updatedApt.id,
+          numAmount,
+          updatedApt.totalAmount,
+          updatedApt.advancePaid + updatedApt.balancePaid,
+          remaining,
+          updatedApt.paymentStatus,
+          remaining > 0,
+          undefined,
+          transaction.id
+        );
+      } catch (e) {
+        console.error("Failed to send manual payment email receipt:", e);
+      }
+    }
+
+    revalidatePath("/admin/payments");
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin");
+
+    return { success: true, transactionId: transaction.id };
+  } catch (error: any) {
+    console.error("Failed to record manual payment:", error);
+    return { error: error?.message || "Failed to record manual payment" };
+  }
+}
+
 export async function reassignFaculty(appointmentId: string, newSpecialistId: string) {
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role === "FACULTY") {
