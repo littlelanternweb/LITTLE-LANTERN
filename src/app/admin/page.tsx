@@ -3,11 +3,11 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Users, Activity, IndianRupee, Clock, UserCheck, CreditCard, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Calendar, Users, Activity, IndianRupee, Clock, UserCheck, CreditCard, ChevronRight, CheckCircle2, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getISTDayRange } from "@/lib/utils";
+import { getISTDayRange, getISTMonthRange } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +66,32 @@ export default async function AdminDashboard() {
   const todayAdvanceCollection = todaysTransactions.filter(t => t.type === "ADVANCE").reduce((acc, t) => acc + t.amount, 0);
   const todayBalanceCollection = todaysTransactions.filter(t => t.type === "BALANCE").reduce((acc, t) => acc + t.amount, 0);
 
+  // 5. THIS MONTH'S REVENUE (via Transactions & Subscriptions)
+  const { start: monthStart, end: monthEnd } = getISTMonthRange();
+
+  const [monthlyTransactions, monthlySubscriptions] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+        status: "SUCCESS"
+      }
+    }),
+    prisma.subscriptionLog.findMany({
+      where: {
+        date: { gte: monthStart, lte: monthEnd },
+        status: "SUCCESS"
+      }
+    })
+  ]);
+
+  const monthTxTotal = monthlyTransactions.reduce((acc, t) => acc + t.amount, 0);
+  const monthSubTotal = monthlySubscriptions.reduce((acc, s) => acc + s.amount, 0);
+  const monthTotalPayment = monthTxTotal + monthSubTotal;
+
+  const monthAdvanceCollection = monthlyTransactions.filter(t => t.type === "ADVANCE").reduce((acc, t) => acc + t.amount, 0);
+  const monthBalanceCollection = monthlyTransactions.filter(t => t.type === "BALANCE" || t.type === "OTHER").reduce((acc, t) => acc + t.amount, 0);
+
+
   // 5. PENDING PAYMENTS
   const pendingPaymentsAppointments = await prisma.appointment.findMany({
     where: {
@@ -85,7 +111,7 @@ export default async function AdminDashboard() {
       </div>
 
       {/* METRICS ROW */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
         <Link href={`/admin/appointments?date=${format(today, "yyyy-MM-dd")}`} className="block">
           <Card className="border-slate-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow h-full cursor-pointer">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -130,6 +156,25 @@ export default async function AdminDashboard() {
               <p className="text-[11px] text-slate-500 mt-1 font-medium flex gap-2">
                 <span className="text-emerald-600">Adv: ₹{todayAdvanceCollection}</span> 
                 <span className="text-blue-600">Bal: ₹{todayBalanceCollection}</span>
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link href="/admin/payments" className="block">
+          <Card className="border-slate-100 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow h-full cursor-pointer">
+            <div className="absolute inset-0 bg-gradient-to-br from-teal-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600 uppercase tracking-wider">Monthly Total Payment</CardTitle>
+              <Wallet className="w-5 h-5 text-teal-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-slate-900">₹{monthTotalPayment.toLocaleString()}</div>
+              <p className="text-[11px] text-slate-500 mt-1 font-medium flex gap-2">
+                <span className="text-teal-600 font-semibold">{format(today, "MMMM")}</span>
+                <span>•</span>
+                <span className="text-emerald-600">Adv: ₹{monthAdvanceCollection.toLocaleString()}</span> 
+                <span className="text-blue-600">Bal: ₹{monthBalanceCollection.toLocaleString()}</span>
               </p>
             </CardContent>
           </Card>

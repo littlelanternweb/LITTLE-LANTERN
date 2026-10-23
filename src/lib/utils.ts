@@ -50,3 +50,38 @@ export function getISTDayRange(dateStringOrDate?: string | Date) {
   
   return { start: startUTC, end: endUTC };
 }
+
+/**
+ * Returns the start and end of the current month (or a given date's month) in IST timezone,
+ * converted to UTC Date objects for database querying.
+ */
+export function getISTMonthRange(dateStringOrDate?: string | Date) {
+  const targetDate = dateStringOrDate ? new Date(dateStringOrDate) : new Date();
+  
+  let targetYear: number, targetMonth: number;
+  if (typeof dateStringOrDate === 'string') {
+    const parts = dateStringOrDate.split('-');
+    if (parts.length >= 2) {
+      targetYear = parseInt(parts[0], 10);
+      targetMonth = parseInt(parts[1], 10) - 1;
+    } else {
+      const currentIST = new Date(targetDate.getTime() + (5.5 * 60 * 60 * 1000));
+      targetYear = currentIST.getUTCFullYear();
+      targetMonth = currentIST.getUTCMonth();
+    }
+  } else {
+    const currentIST = new Date(targetDate.getTime() + (5.5 * 60 * 60 * 1000));
+    targetYear = currentIST.getUTCFullYear();
+    targetMonth = currentIST.getUTCMonth();
+  }
+
+  // First day of month at 00:00:00.000 in IST
+  const startOfISTMonth = new Date(Date.UTC(targetYear, targetMonth, 1, 0, 0, 0, 0));
+  // Last day of month at 23:59:59.999 in IST
+  const endOfISTMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0, 23, 59, 59, 999));
+
+  const startUTC = new Date(startOfISTMonth.getTime() - (5.5 * 60 * 60 * 1000));
+  const endUTC = new Date(endOfISTMonth.getTime() - (5.5 * 60 * 60 * 1000));
+
+  return { start: startUTC, end: endUTC };
+}
