@@ -23,7 +23,17 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Book Appointment Form State
-  const [aForm, setAForm] = useState({ specialistId: "", childId: "", date: "", time: "", reason: "" });
+  const [aForm, setAForm] = useState<any>({
+    specialistId: "",
+    childId: "",
+    date: "",
+    time: "",
+    reason: "",
+    totalAmount: "",
+    initialPaid: "",
+    paymentMethod: "CASH",
+    paymentStatus: "PENDING",
+  });
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this customer? This will also delete all their children and appointments.")) return;
@@ -80,7 +90,17 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
       // Increment booking count optimistically
       setCustomers(customers.map(c => c.id === selectedCustomer.id ? { ...c, _count: { appointments: c._count.appointments + 1 } } : c));
       setIsBookOpen(false);
-      setAForm({ specialistId: "", childId: "", date: "", time: "", reason: "" });
+      setAForm({
+        specialistId: "",
+        childId: "",
+        date: "",
+        time: "",
+        reason: "",
+        totalAmount: "",
+        initialPaid: "",
+        paymentMethod: "CASH",
+        paymentStatus: "PENDING",
+      });
       alert("Appointment booked successfully!");
     } catch (error) {
       alert("Error booking appointment.");
@@ -91,7 +111,18 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
 
   const openBookModal = (customer: any) => {
     setSelectedCustomer(customer);
-    setAForm({ ...aForm, childId: customer.children[0]?.id || "" });
+    const firstSpec = specialists[0];
+    setAForm({
+      specialistId: firstSpec?.id || "",
+      childId: customer.children[0]?.id || "",
+      date: new Date().toISOString().slice(0, 10),
+      time: "10:00",
+      reason: "General Consultation",
+      totalAmount: firstSpec ? firstSpec.consultationFee : "",
+      initialPaid: "",
+      paymentMethod: "CASH",
+      paymentStatus: "PENDING",
+    });
     setIsBookOpen(true);
   };
 
@@ -253,12 +284,68 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
 
               <div>
                 <label className="block text-sm font-medium mb-1 text-slate-700">Select Specialist</label>
-                <select required value={aForm.specialistId} onChange={e => setAForm({...aForm, specialistId: e.target.value})} className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]">
+                <select 
+                  required 
+                  value={aForm.specialistId} 
+                  onChange={e => {
+                    const spec = specialists.find((s: any) => s.id === e.target.value);
+                    setAForm({
+                      ...aForm, 
+                      specialistId: e.target.value,
+                      totalAmount: spec ? spec.consultationFee : aForm.totalAmount
+                    });
+                  }} 
+                  className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]"
+                >
                   <option value="">-- Choose Specialist --</option>
                   {specialists.map((s: any) => (
-                    <option key={s.id} value={s.id}>{s.name} (₹{s.consultationFee})</option>
+                    <option key={s.id} value={s.id}>{s.name} (Fee: ₹{s.consultationFee})</option>
                   ))}
                 </select>
+              </div>
+
+              {/* Consultation Fee & Upfront Payment */}
+              <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">Consultation Fee (₹) *</label>
+                  <input 
+                    required 
+                    type="number" 
+                    min="0"
+                    placeholder="Fee in ₹" 
+                    value={aForm.totalAmount} 
+                    onChange={e => setAForm({...aForm, totalAmount: e.target.value})} 
+                    className="w-full px-3 py-1.5 bg-white border rounded-md text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-[#00A693]" 
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Received Now (₹)</label>
+                  <input 
+                    type="number" 
+                    min="0"
+                    placeholder="0 if pay later" 
+                    value={aForm.initialPaid} 
+                    onChange={e => setAForm({...aForm, initialPaid: e.target.value})} 
+                    className="w-full px-3 py-1.5 bg-white border rounded-md text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#00A693]" 
+                  />
+                </div>
+                {Number(aForm.initialPaid) > 0 && (
+                  <div className="col-span-2">
+                    <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Method</label>
+                    <select 
+                      value={aForm.paymentMethod} 
+                      onChange={e => setAForm({...aForm, paymentMethod: e.target.value})} 
+                      className="w-full px-3 py-1.5 bg-white border rounded-md text-sm outline-none focus:ring-2 focus:ring-[#00A693]"
+                    >
+                      <option value="CASH">Cash</option>
+                      <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+                      <option value="CARD">Card POS</option>
+                      <option value="BANK_TRANSFER">Bank Transfer</option>
+                      <option value="CHEQUE">Cheque</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

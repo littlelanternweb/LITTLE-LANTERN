@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { MoreHorizontal, Eye, XCircle, CalendarClock, Activity, Loader2, Trash2 } from "lucide-react";
+import { MoreHorizontal, Eye, XCircle, CalendarClock, Activity, Loader2, Trash2, CreditCard, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
-import { cancelAppointment, changeAppointmentStatus, rescheduleAppointment, deleteAppointment } from "@/app/actions/admin-appointments";
+import { cancelAppointment, changeAppointmentStatus, rescheduleAppointment, deleteAppointment, updateAppointmentPaymentStatus, syncAppointmentPaymentStatus } from "@/app/actions/admin-appointments";
 import { toast } from "sonner";
 
 export function AppointmentActions({ appointment, permissions }: { appointment: any, permissions: any }) {
@@ -19,6 +19,8 @@ export function AppointmentActions({ appointment, permissions }: { appointment: 
   // States for actions
   const [cancelReason, setCancelReason] = useState("");
   const [newStatus, setNewStatus] = useState(appointment.status);
+  const [newPaymentStatus, setNewPaymentStatus] = useState(appointment.paymentStatus || "PENDING");
+  const [syncAmounts, setSyncAmounts] = useState(false);
   const [newDate, setNewDate] = useState("");
   const [newTime, setNewTime] = useState("");
 
@@ -40,6 +42,28 @@ export function AppointmentActions({ appointment, permissions }: { appointment: 
     if (res.error) toast.error(res.error);
     else {
       toast.success("Status updated successfully.");
+      setActiveModal(null);
+    }
+  };
+
+  const handleUpdatePaymentStatus = async () => {
+    setLoading(true);
+    const res = await updateAppointmentPaymentStatus(appointment.id, newPaymentStatus, syncAmounts);
+    setLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Payment status updated successfully.");
+      setActiveModal(null);
+    }
+  };
+
+  const handleAutoSyncPayment = async () => {
+    setLoading(true);
+    const res = await syncAppointmentPaymentStatus(appointment.id);
+    setLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success(`Synced! Status is now ${res.appointment?.paymentStatus}`);
       setActiveModal(null);
     }
   };

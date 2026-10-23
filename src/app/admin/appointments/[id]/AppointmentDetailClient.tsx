@@ -7,10 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { markBalanceReceived, reassignFaculty, editOfflinePayment, recordManualPayment } from "@/app/actions/admin-appointments";
+import { 
+  markBalanceReceived, 
+  reassignFaculty, 
+  editOfflinePayment, 
+  recordManualPayment,
+  updateAppointmentPaymentStatus,
+  syncAppointmentPaymentStatus,
+  updateAppointmentFee
+} from "@/app/actions/admin-appointments";
 import { generateInvoice, sendInvoiceEmail } from "@/app/actions/admin-invoices";
 import { toast } from "sonner";
-import { IndianRupee, ArrowLeft, RefreshCw, CheckCircle, CreditCard, UserPlus, FileText, Download, Send, MessageCircle } from "lucide-react";
+import { IndianRupee, ArrowLeft, RefreshCw, CheckCircle, CreditCard, UserPlus, FileText, Download, Send, MessageCircle, Edit, Activity } from "lucide-react";
 import Link from "next/link";
 
 export function AppointmentDetailClient({ appointment, specialists, isAdmin }: any) {
@@ -24,6 +32,53 @@ export function AppointmentDetailClient({ appointment, specialists, isAdmin }: a
   const [reassignSpecId, setReassignSpecId] = useState(appointment.specialistId);
   const [loading, setLoading] = useState(false);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
+
+  // Status & Fee Management States
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+  const [newPayStatus, setNewPayStatus] = useState<any>(appointment.paymentStatus);
+  const [syncAmounts, setSyncAmounts] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
+
+  const [feeDialogOpen, setFeeDialogOpen] = useState(false);
+  const [newFee, setNewFee] = useState<number | "">(appointment.totalAmount || appointment.specialist?.consultationFee || 0);
+  const [feeLoading, setFeeLoading] = useState(false);
+
+  const handleUpdatePaymentStatus = async () => {
+    setStatusLoading(true);
+    const res = await updateAppointmentPaymentStatus(appointment.id, newPayStatus, syncAmounts);
+    setStatusLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Payment status updated successfully!");
+      setStatusDialogOpen(false);
+      setTimeout(() => window.location.reload(), 600);
+    }
+  };
+
+  const handleAutoSyncStatus = async () => {
+    setStatusLoading(true);
+    const res = await syncAppointmentPaymentStatus(appointment.id);
+    setStatusLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success(`Payment status auto-synced to ${res.appointment?.paymentStatus}!`);
+      setStatusDialogOpen(false);
+      setTimeout(() => window.location.reload(), 600);
+    }
+  };
+
+  const handleSaveFee = async () => {
+    if (newFee === "" || Number(newFee) < 0) return toast.error("Invalid fee amount");
+    setFeeLoading(true);
+    const res = await updateAppointmentFee(appointment.id, Number(newFee));
+    setFeeLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Consultation fee updated successfully!");
+      setFeeDialogOpen(false);
+      setTimeout(() => window.location.reload(), 600);
+    }
+  };
 
   const handleGenerateInvoice = async () => {
     setInvoiceLoading(true);
@@ -190,13 +245,35 @@ My Lantern — Child & Family Consultation Centre
           }`}>
             {appointment.status}
           </span>
-          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-            appointment.paymentStatus === 'FULLY_PAID' ? 'bg-emerald-100 text-emerald-800' :
-            appointment.paymentStatus === 'ADVANCE_PAID' ? 'bg-amber-100 text-amber-800' :
-            'bg-rose-100 text-rose-800'
-          }`}>
-            {appointment.paymentStatus.replace('_', ' ')}
-          </span>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => {
+                setNewPayStatus(appointment.paymentStatus);
+                setSyncAmounts(false);
+                setStatusDialogOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 focus:outline-none cursor-pointer group/st"
+              title="Click to manually update or auto-sync payment status"
+            >
+              <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition-all group-hover/st:ring-2 group-hover/st:ring-offset-1 ${
+                appointment.paymentStatus === 'FULLY_PAID' ? 'bg-emerald-100 text-emerald-800 group-hover/st:ring-emerald-400' :
+                appointment.paymentStatus === 'ADVANCE_PAID' ? 'bg-amber-100 text-amber-800 group-hover/st:ring-amber-400' :
+                'bg-rose-100 text-rose-800 group-hover/st:ring-rose-400'
+              }`}>
+                {appointment.paymentStatus.replace('_', ' ')}
+              </span>
+              <Edit className="w-3.5 h-3.5 text-slate-400 group-hover/st:text-slate-700" />
+            </button>
+          ) : (
+            <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+              appointment.paymentStatus === 'FULLY_PAID' ? 'bg-emerald-100 text-emerald-800' :
+              appointment.paymentStatus === 'ADVANCE_PAID' ? 'bg-amber-100 text-amber-800' :
+              'bg-rose-100 text-rose-800'
+            }`}>
+              {appointment.paymentStatus.replace('_', ' ')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -315,7 +392,22 @@ My Lantern — Child & Family Consultation Centre
             </CardHeader>
             <CardContent className="relative z-10 pt-4 space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-slate-400 text-sm">Total Fee</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-400 text-sm">Total Fee</span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewFee(appointment.totalAmount || appointment.specialist?.consultationFee || 0);
+                        setFeeDialogOpen(true);
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                      title="Edit Consultation Fee"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
                 <span className="font-bold text-lg">₹{appointment.totalAmount}</span>
               </div>
               <div className="flex justify-between items-center">
@@ -332,109 +424,136 @@ My Lantern — Child & Family Consultation Centre
               </div>
 
               {isAdmin && appointment.status !== "CANCELLED" && (
-                <Dialog open={payOpen} onOpenChange={setPayOpen}>
-                  <DialogTrigger asChild>
-                    <Button className={`w-full mt-4 text-white border-0 ${remainingBalance > 0 ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-700 hover:bg-slate-800"}`}>
-                      {remainingBalance > 0 ? `Collect ₹${remainingBalance} Balance` : "Add Manual Payment"}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                      <DialogTitle className="flex items-center gap-2">
-                        <CreditCard className="w-5 h-5 text-emerald-600" />
-                        Record Manual Payment
-                      </DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 py-2">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Payment Type</Label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(["BALANCE", "ADVANCE", "FULL"] as const).map((type) => (
-                            <button
-                              key={type}
-                              type="button"
-                              onClick={() => {
-                                setPaymentType(type);
-                                if (type === "ADVANCE") setBalanceAmount(appointment.specialist?.advanceAmount || Math.round(appointment.totalAmount * 0.25) || 500);
-                                else if (type === "FULL") setBalanceAmount(appointment.totalAmount);
-                                else setBalanceAmount(remainingBalance > 0 ? remainingBalance : appointment.totalAmount);
-                              }}
-                              className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
-                                paymentType === type
-                                  ? "bg-emerald-50 border-emerald-500 text-emerald-700 font-bold shadow-sm"
-                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                              }`}
-                            >
-                              {type === "BALANCE" ? "Balance" : type === "ADVANCE" ? "Advance" : "Full Fee"}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2 pt-2">
+                  <Dialog open={payOpen} onOpenChange={setPayOpen}>
+                    <DialogTrigger asChild>
+                      <Button className={`w-full text-white border-0 ${remainingBalance > 0 ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-700 hover:bg-slate-800"}`}>
+                        {remainingBalance > 0 ? `Collect ₹${remainingBalance} Balance` : "Add Manual Payment"}
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                          <CreditCard className="w-5 h-5 text-emerald-600" />
+                          Record Manual Payment
+                        </DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4 py-2">
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Amount (₹) *</Label>
+                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Payment Type</Label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {(["BALANCE", "ADVANCE", "FULL"] as const).map((type) => (
+                              <button
+                                key={type}
+                                type="button"
+                                onClick={() => {
+                                  setPaymentType(type);
+                                  if (type === "ADVANCE") setBalanceAmount(appointment.specialist?.advanceAmount || Math.round(appointment.totalAmount * 0.25) || 500);
+                                  else if (type === "FULL") setBalanceAmount(appointment.totalAmount);
+                                  else setBalanceAmount(remainingBalance > 0 ? remainingBalance : appointment.totalAmount);
+                                }}
+                                className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
+                                  paymentType === type
+                                    ? "bg-emerald-50 border-emerald-500 text-emerald-700 font-bold shadow-sm"
+                                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                                }`}
+                              >
+                                {type === "BALANCE" ? "Balance" : type === "ADVANCE" ? "Advance" : "Full Fee"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Amount (₹) *</Label>
+                            <Input 
+                              type="number" 
+                              min="1"
+                              value={balanceAmount} 
+                              onChange={e => setBalanceAmount(Number(e.target.value))}
+                              className="font-bold text-slate-900"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Method *</Label>
+                            <select 
+                              value={paymentMethod}
+                              onChange={e => setPaymentMethod(e.target.value)}
+                              className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                            >
+                              <option value="CASH">Cash</option>
+                              <option value="UPI">UPI (GPay/PhonePe)</option>
+                              <option value="CARD">Card POS</option>
+                              <option value="BANK_TRANSFER">Bank Transfer</option>
+                              <option value="CHEQUE">Cheque</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Date & Time</Label>
                           <Input 
-                            type="number" 
-                            min="1"
-                            value={balanceAmount} 
-                            onChange={e => setBalanceAmount(Number(e.target.value))}
-                            className="font-bold text-slate-900"
+                            type="datetime-local" 
+                            value={paymentDate} 
+                            onChange={e => setPaymentDate(e.target.value)} 
+                            className="text-xs"
                           />
                         </div>
+
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Method *</Label>
-                          <select 
-                            value={paymentMethod}
-                            onChange={e => setPaymentMethod(e.target.value)}
-                            className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                          >
-                            <option value="CASH">Cash</option>
-                            <option value="UPI">UPI (GPay/PhonePe)</option>
-                            <option value="CARD">Card POS</option>
-                            <option value="BANK_TRANSFER">Bank Transfer</option>
-                            <option value="CHEQUE">Cheque</option>
-                            <option value="OTHER">Other</option>
-                          </select>
+                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Reference / Txn ID</Label>
+                          <Input value={paymentRef} onChange={e => setPaymentRef(e.target.value)} placeholder="UPI Ref, Cheque No, Bank Ref..." className="text-xs" />
                         </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Notes (Optional)</Label>
+                          <Input value={paymentNotes} onChange={e => setPaymentNotes(e.target.value)} placeholder="e.g. Paid at clinic desk" className="text-xs" />
+                        </div>
+
+                        <label className="flex items-center gap-2 pt-1 text-xs text-slate-600 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={sendReceiptEmail}
+                            onChange={(e) => setSendReceiptEmail(e.target.checked)}
+                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                          />
+                          <span>Send email receipt to parent</span>
+                        </label>
+
+                        <Button onClick={handlePayment} disabled={loading || !balanceAmount} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
+                          {loading ? "Recording..." : "Record Payment"}
+                        </Button>
                       </div>
+                    </DialogContent>
+                  </Dialog>
 
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Date & Time</Label>
-                        <Input 
-                          type="datetime-local" 
-                          value={paymentDate} 
-                          onChange={e => setPaymentDate(e.target.value)} 
-                          className="text-xs"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Reference / Txn ID</Label>
-                        <Input value={paymentRef} onChange={e => setPaymentRef(e.target.value)} placeholder="UPI Ref, Cheque No, Bank Ref..." className="text-xs" />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Notes (Optional)</Label>
-                        <Input value={paymentNotes} onChange={e => setPaymentNotes(e.target.value)} placeholder="e.g. Paid at clinic desk" className="text-xs" />
-                      </div>
-
-                      <label className="flex items-center gap-2 pt-1 text-xs text-slate-600 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={sendReceiptEmail}
-                          onChange={(e) => setSendReceiptEmail(e.target.checked)}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                        />
-                        <span>Send email receipt to parent</span>
-                      </label>
-
-                      <Button onClick={handlePayment} disabled={loading || !balanceAmount} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
-                        {loading ? "Recording..." : "Record Payment"}
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setNewPayStatus(appointment.paymentStatus);
+                        setSyncAmounts(false);
+                        setStatusDialogOpen(true);
+                      }}
+                      className="bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 text-xs h-8"
+                    >
+                      <Activity className="w-3 h-3 mr-1 text-blue-400" /> Update Status
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAutoSyncStatus}
+                      disabled={statusLoading}
+                      className="bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 text-xs h-8"
+                      title="Automatically sync status based on transactions and fee"
+                    >
+                      <RefreshCw className={`w-3 h-3 mr-1 ${statusLoading ? "animate-spin" : ""}`} /> Auto-Sync
+                    </Button>
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -527,6 +646,136 @@ My Lantern — Child & Family Consultation Centre
             <Button onClick={handleEditTx} disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700">
               Save Changes
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* EDIT CONSULTATION FEE DIALOG */}
+      <Dialog open={feeDialogOpen} onOpenChange={setFeeDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <IndianRupee className="w-4 h-4 text-emerald-600" />
+              Edit Consultation Fee
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Total Consultation Fee (₹)</Label>
+              <Input
+                type="number"
+                min="0"
+                value={newFee}
+                onChange={(e) => setNewFee(e.target.value === "" ? "" : Number(e.target.value))}
+                className="font-bold text-slate-900"
+              />
+              <p className="text-[11px] text-slate-500">
+                Updating this will automatically recalibrate the remaining balance and payment status.
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setFeeDialogOpen(false)} className="flex-1" disabled={feeLoading}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={handleSaveFee} disabled={feeLoading || newFee === ""} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
+                {feeLoading ? "Saving..." : "Save Fee"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* UPDATE PAYMENT STATUS DIALOG */}
+      <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-slate-900 text-lg">
+              <Activity className="w-5 h-5 text-blue-600" />
+              Update Payment Status
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+              <div className="font-semibold text-slate-800">{appointment.child?.name} (Parent: {appointment.customer?.name})</div>
+              <div className="flex justify-between pt-1 text-slate-700 border-t border-slate-200">
+                <span>Fee: ₹{appointment.totalAmount}</span>
+                <span>Paid: ₹{appointment.advancePaid + appointment.balancePaid}</span>
+                <span className="font-bold">Current: {appointment.paymentStatus}</span>
+              </div>
+            </div>
+
+            {/* Automatic Sync Option */}
+            <div className="p-3 bg-blue-50/60 rounded-lg border border-blue-100 flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-blue-900">Automatic Status Calculation</div>
+                <div className="text-[11px] text-blue-700">Calculate status based on actual fee and payments</div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={statusLoading}
+                onClick={handleAutoSyncStatus}
+                className="bg-white border-blue-200 text-blue-700 hover:bg-blue-100 h-8 text-xs shrink-0"
+              >
+                <RefreshCw className={`w-3 h-3 mr-1 ${statusLoading ? "animate-spin" : ""}`} /> Auto-Sync
+              </Button>
+            </div>
+
+            {/* Manual Status Override */}
+            <div className="space-y-2 pt-1">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Manual Status Override</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID", "FULLY_PAID"] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setNewPayStatus(st)}
+                    className={`p-2.5 rounded-lg border text-xs font-semibold text-center transition-all ${
+                      newPayStatus === st
+                        ? "bg-emerald-50 border-emerald-500 text-emerald-800 shadow-sm"
+                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {st.replace("_", " ")}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sync Amounts Checkbox */}
+            {newPayStatus === "FULLY_PAID" && (
+              <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                <input
+                  type="checkbox"
+                  checked={syncAmounts}
+                  onChange={(e) => setSyncAmounts(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 mt-0.5"
+                />
+                <span>Automatically adjust recorded balance to equal full fee (₹{appointment.totalAmount})</span>
+              </label>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStatusDialogOpen(false)}
+                className="flex-1"
+                disabled={statusLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleUpdatePaymentStatus}
+                disabled={statusLoading || (newPayStatus === appointment.paymentStatus && !syncAmounts)}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+              >
+                {statusLoading ? "Saving..." : "Save Manual Status"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

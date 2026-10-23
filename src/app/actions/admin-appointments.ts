@@ -526,3 +526,271 @@ export async function deleteAppointment(id: string) {
     return { error: error?.message || "Failed to delete appointment." };
   }
 }
+
+/**
+ * Manually update payment status for an appointment
+ */
+export async function updateAppointmentPaymentStatus(
+  appointmentId: string, 
+  newPaymentStatus: "PENDING" | "ADVANCE_PAID" | "PARTIALLY_PAID" | "FULLY_PAID",
+  syncAmounts: boolean = false
+) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const apt = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
+      include: { specialist: true }
+    });
+    if (!apt) return { error: "Appointment not found" };
+
+    const updateData: any = { paymentStatus: newPaymentStatus };
+
+    // If totalAmount was 0, auto-fill from specialist
+    if (apt.totalAmount === 0 && (apt.specialist?.consultationFee || 0) > 0) {
+      updateData.totalAmount = apt.specialist.consultationFee;
+      updateData.advanceAmount = apt.specialist.advanceAmount || Math.round(apt.specialist.consultationFee * 0.25);
+    }
+
+    // If syncAmounts is requested (e.g. marking as FULLY_PAID adjusts balance)
+    if (syncAmounts) {
+      const targetTotal = updateData.totalAmount !== undefined ? updateData.totalAmount : apt.totalAmount;
+      if (newPaymentStatus === "FULLY_PAID") {
+        updateData.balancePaid = Math.max(0, targetTotal - apt.advancePaid);
+      } else if (newPaymentStatus === "PENDING") {
+        updateData.advancePaid = 0;
+        updateData.balancePaid = 0;
+      }
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: updateData
+    });
+
+    await logActivity(
+      "MANUAL_PAYMENT_STATUS_UPDATED",
+      appointmentId,
+      `Payment status manually updated from ${apt.paymentStatus} to ${newPaymentStatus}${syncAmounts ? ' (Amounts synced)' : ''}`
+    );
+
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/payments");
+    revalidatePath("/admin");
+
+    return { success: true, paymentStatus: updated.paymentStatus };
+  } catch (error: any) {
+    console.error("Failed to update payment status:", error);
+    return { error: error?.message || "Failed to update payment status." };
+  }
+}
+
+/**
+ * Automatically recalculate and sync payment status based on recorded transactions and fee
+ */
+export async function syncAppointmentPaymentStatus(appointmentId: string) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const apt = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
+      include: { specialist: true, transactions: true }
+    });
+    if (!apt) return { error: "Appointment not found" };
+
+    // 1. Resolve totalAmount if it was 0
+    let totalAmount = apt.totalAmount;
+    let advanceAmount = apt.advanceAmount;
+    if (totalAmount === 0 && (apt.specialist?.consultationFee || 0) > 0) {
+      totalAmount = apt.specialist.consultationFee;
+      advanceAmount = apt.specialist.advanceAmount || Math.round(totalAmount * 0.25);
+    }
+
+    // 2. Sum successful transactions if any exist
+    let advancePaid = apt.advancePaid;
+    let balancePaid = apt.balancePaid;
+
+    if (apt.transactions && apt.transactions.length > 0) {
+      const advSum = apt.transactions
+        .filter(t => t.type === "ADVANCE" && t.status === "SUCCESS")
+        .reduce((sum, t) => sum + t.amount, 0);
+      const balSum = apt.transactions
+        .filter(t => t.type !== "ADVANCE" && t.status === "SUCCESS")
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      advancePaid = advSum;
+      balancePaid = balSum;
+    }
+
+    // 3. Compute automatic paymentStatus
+    const totalPaid = advancePaid + balancePaid;
+    let paymentStatus = "PENDING";
+    if (totalAmount > 0 && totalPaid >= totalAmount) {
+      paymentStatus = "FULLY_PAID";
+    } else if (advancePaid > 0 && balancePaid === 0) {
+      paymentStatus = "ADVANCE_PAID";
+    } else if (totalPaid > 0) {
+      paymentStatus = "PARTIALLY_PAID";
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: {
+        totalAmount,
+        advanceAmount,
+        advancePaid,
+        balancePaid,
+        paymentStatus
+      }
+    });
+
+    await logActivity(
+      "PAYMENT_STATUS_SYNCED",
+      appointmentId,
+      `Auto-synced: Fee ₹${totalAmount}, Paid ₹${totalPaid}, Status: ${paymentStatus}`
+    );
+
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/payments");
+    revalidatePath("/admin");
+
+    return { success: true, appointment: updated };
+  } catch (error: any) {
+    console.error("Failed to sync payment status:", error);
+    return { error: error?.message || "Failed to sync payment status." };
+  }
+}
+
+/**
+ * Auto-sync all appointments where fee is 0 or status needs recalibration
+ */
+export async function syncAllPaymentStatuses() {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const appointments = await prisma.appointment.findMany({
+      where: { status: { not: "CANCELLED" } },
+      include: { specialist: true, transactions: true }
+    });
+
+    let syncedCount = 0;
+    for (const apt of appointments) {
+      let totalAmount = apt.totalAmount;
+      let advanceAmount = apt.advanceAmount;
+
+      if (totalAmount === 0 && (apt.specialist?.consultationFee || 0) > 0) {
+        totalAmount = apt.specialist.consultationFee;
+        advanceAmount = apt.specialist.advanceAmount || Math.round(totalAmount * 0.25);
+      }
+
+      let advancePaid = apt.advancePaid;
+      let balancePaid = apt.balancePaid;
+
+      if (apt.transactions && apt.transactions.length > 0) {
+        const advSum = apt.transactions
+          .filter(t => t.type === "ADVANCE" && t.status === "SUCCESS")
+          .reduce((sum, t) => sum + t.amount, 0);
+        const balSum = apt.transactions
+          .filter(t => t.type !== "ADVANCE" && t.status === "SUCCESS")
+          .reduce((sum, t) => sum + t.amount, 0);
+
+        advancePaid = advSum;
+        balancePaid = balSum;
+      }
+
+      const totalPaid = advancePaid + balancePaid;
+      let paymentStatus = "PENDING";
+      if (totalAmount > 0 && totalPaid >= totalAmount) {
+        paymentStatus = "FULLY_PAID";
+      } else if (advancePaid > 0 && balancePaid === 0) {
+        paymentStatus = "ADVANCE_PAID";
+      } else if (totalPaid > 0) {
+        paymentStatus = "PARTIALLY_PAID";
+      }
+
+      await prisma.appointment.update({
+        where: { id: apt.id },
+        data: {
+          totalAmount,
+          advanceAmount,
+          advancePaid,
+          balancePaid,
+          paymentStatus
+        }
+      });
+      syncedCount++;
+    }
+
+    revalidatePath("/admin/payments");
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin");
+
+    return { success: true, count: syncedCount };
+  } catch (error: any) {
+    console.error("Failed to sync all payment statuses:", error);
+    return { error: error?.message || "Failed to sync payment statuses." };
+  }
+}
+
+/**
+ * Update consultation fee for an appointment and auto-recalibrate status
+ */
+export async function updateAppointmentFee(appointmentId: string, newTotalAmount: number) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const fee = Number(newTotalAmount);
+    if (isNaN(fee) || fee < 0) return { error: "Invalid fee amount" };
+
+    const apt = await prisma.appointment.findUnique({ where: { id: appointmentId } });
+    if (!apt) return { error: "Appointment not found" };
+
+    const totalPaid = apt.advancePaid + apt.balancePaid;
+    let paymentStatus = "PENDING";
+    if (fee > 0 && totalPaid >= fee) {
+      paymentStatus = "FULLY_PAID";
+    } else if (apt.advancePaid > 0 && apt.balancePaid === 0) {
+      paymentStatus = "ADVANCE_PAID";
+    } else if (totalPaid > 0) {
+      paymentStatus = "PARTIALLY_PAID";
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: {
+        totalAmount: fee,
+        paymentStatus
+      }
+    });
+
+    await logActivity(
+      "APPOINTMENT_FEE_UPDATED",
+      appointmentId,
+      `Fee updated to ₹${fee}, Status: ${paymentStatus}`
+    );
+
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/payments");
+    revalidatePath("/admin");
+
+    return { success: true, appointment: updated };
+  } catch (error: any) {
+    console.error("Failed to update appointment fee:", error);
+    return { error: error?.message || "Failed to update appointment fee." };
+  }
+}

@@ -7,8 +7,59 @@ export async function POST(request: Request) {
     
     // Convert date and time
     const appointmentDate = new Date(body.date);
+
+    // Fetch specialist to get consultation fee & advance amount
+    const specialist = await prisma.specialist.findUnique({
+      where: { id: body.specialistId }
+    });
+
+    const totalAmount = body.totalAmount !== undefined && body.totalAmount !== "" && Number(body.totalAmount) >= 0
+      ? Number(body.totalAmount)
+      : (specialist?.consultationFee || 0);
+
+    const advanceAmount = body.advanceAmount !== undefined && body.advanceAmount !== "" && Number(body.advanceAmount) >= 0
+      ? Number(body.advanceAmount)
+      : (specialist?.advanceAmount || Math.round(totalAmount * 0.25) || 500);
+
+    // Initial payment details if collected at booking time
+    const initialPaid = Number(body.initialPaid || 0);
+    const paymentMethod = body.paymentMethod || "CASH";
+    const paymentType = body.paymentType || (initialPaid >= totalAmount && totalAmount > 0 ? "FULL" : "ADVANCE");
     
-    // Create Appointment (Admin side bypasses payment for now)
+    let advancePaid = 0;
+    let balancePaid = 0;
+    if (initialPaid > 0) {
+      if (paymentType === "ADVANCE") {
+        advancePaid = initialPaid;
+      } else if (paymentType === "FULL") {
+        advancePaid = Math.min(initialPaid, advanceAmount);
+        balancePaid = Math.max(0, initialPaid - advancePaid);
+      } else {
+        balancePaid = initialPaid;
+      }
+    }
+
+    const totalPaid = advancePaid + balancePaid;
+    let paymentStatus = body.paymentStatus || "PENDING";
+    if (totalAmount > 0 && totalPaid >= totalAmount) {
+      paymentStatus = "FULLY_PAID";
+    } else if (advancePaid > 0 && balancePaid === 0) {
+      paymentStatus = "ADVANCE_PAID";
+    } else if (totalPaid > 0) {
+      paymentStatus = "PARTIALLY_PAID";
+    }
+
+    // Calculate end time (+1 hour if not specified)
+    let endTime = body.endTime;
+    if (!endTime && body.time) {
+      const parts = body.time.split(":");
+      const h = Number(parts[0]) || 0;
+      const m = parts[1] || "00";
+      const endHour = (h + 1) % 24;
+      endTime = `${String(endHour).padStart(2, '0')}:${m}`;
+    }
+    
+    // Create Appointment with totalAmount and fee details properly populated
     const appointment = await prisma.appointment.create({
       data: {
         customerId: body.customerId,
@@ -16,12 +67,43 @@ export async function POST(request: Request) {
         specialistId: body.specialistId,
         date: appointmentDate,
         startTime: body.time,
-        endTime: body.time, // For simplicity, though usually +1 hour
-        reason: body.reason,
-        status: "CONFIRMED", // Admin booked means confirmed
+        endTime: endTime || body.time,
+        reason: body.reason || "General Consultation",
+        status: body.status || "CONFIRMED",
+        totalAmount,
+        advanceAmount,
+        advancePaid,
+        balancePaid,
+        paymentStatus,
       },
-      include: { customer: true, specialist: true }
+      include: { customer: true, specialist: true, child: true }
     });
+
+    // If an initial payment was received, record Transaction and Payment
+    if (initialPaid > 0) {
+      await prisma.transaction.create({
+        data: {
+          appointmentId: appointment.id,
+          amount: initialPaid,
+          type: paymentType,
+          method: paymentMethod,
+          status: "SUCCESS",
+          reference: body.reference || "ADMIN_MANUAL_BOOKING",
+          notes: body.paymentNotes || "Payment collected at booking time",
+          date: new Date(),
+        }
+      });
+
+      await prisma.payment.create({
+        data: {
+          appointmentId: appointment.id,
+          razorpayOrderId: `manual_${Date.now()}`,
+          razorpayPaymentId: body.reference || `manual_${Date.now()}`,
+          amount: initialPaid,
+          status: "SUCCESS"
+        }
+      });
+    }
 
     // Send Confirmation Email
     try {

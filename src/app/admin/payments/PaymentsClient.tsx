@@ -4,13 +4,21 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download, Plus, Check } from "lucide-react";
+import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download, Plus, Check, RefreshCw, Activity } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { markBalanceReceived, editOfflinePayment, recordManualPayment } from "@/app/actions/admin-appointments";
+import { 
+  markBalanceReceived, 
+  editOfflinePayment, 
+  recordManualPayment,
+  updateAppointmentPaymentStatus,
+  syncAppointmentPaymentStatus,
+  syncAllPaymentStatuses,
+  updateAppointmentFee
+} from "@/app/actions/admin-appointments";
 import { generateInvoice } from "@/app/actions/admin-invoices";
 
 export function PaymentsClient({ initialAppointments, initialTransactions, allAppointments, initialFilter }: any) {
@@ -58,6 +66,13 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
   const [sendEmailReceipt, setSendEmailReceipt] = useState(true);
   const [aptSearchQuery, setAptSearchQuery] = useState("");
   const [manualLoading, setManualLoading] = useState(false);
+
+  // Status Update Modal State
+  const [statusModalApt, setStatusModalApt] = useState<any>(null);
+  const [newPayStatus, setNewPayStatus] = useState<any>("PENDING");
+  const [syncAmountsOnStatus, setSyncAmountsOnStatus] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [syncAllLoading, setSyncAllLoading] = useState(false);
 
   const candidateAppointments = allAppointments || appointments;
   const selectedAppointment = candidateAppointments.find((a: any) => a.id === selectedAptId);
@@ -156,6 +171,45 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
     );
   });
 
+  const handleUpdateStatus = async () => {
+    if (!statusModalApt) return;
+    setStatusLoading(true);
+    const res = await updateAppointmentPaymentStatus(statusModalApt.id, newPayStatus, syncAmountsOnStatus);
+    setStatusLoading(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success("Payment status updated successfully!");
+      setStatusModalApt(null);
+      setTimeout(() => window.location.reload(), 800);
+    }
+  };
+
+  const handleAutoSyncSingle = async (aptId: string) => {
+    setStatusLoading(true);
+    const res = await syncAppointmentPaymentStatus(aptId);
+    setStatusLoading(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success(`Synced! Status is now ${res.appointment?.paymentStatus}`);
+      setStatusModalApt(null);
+      setTimeout(() => window.location.reload(), 800);
+    }
+  };
+
+  const handleSyncAll = async () => {
+    setSyncAllLoading(true);
+    const res = await syncAllPaymentStatuses();
+    setSyncAllLoading(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success(`Successfully auto-synced ${res.count} appointments!`);
+      setTimeout(() => window.location.reload(), 800);
+    }
+  };
+
   const filteredAppointments = appointments.filter((apt: any) => {
     const searchLower = search.toLowerCase();
     const matchesSearch = apt.id.toLowerCase().includes(searchLower) ||
@@ -220,6 +274,17 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
           <p className="text-slate-500 mt-2">Manage appointments financials, record balance, and edit transactions.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={handleSyncAll}
+            disabled={syncAllLoading}
+            className="border-slate-200 text-slate-700 hover:bg-slate-50 text-xs h-9 px-3"
+            title="Recalculate and synchronize payment statuses across all appointments"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${syncAllLoading ? "animate-spin" : ""}`} />
+            {syncAllLoading ? "Syncing..." : "Auto-Sync Statuses"}
+          </Button>
+
           <Button 
             onClick={() => handleOpenManualPayment()}
             className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm font-medium h-9 px-4"
@@ -305,9 +370,21 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase ${apt.paymentStatus === 'FULLY_PAID' ? 'bg-emerald-100 text-emerald-800' : apt.paymentStatus === 'ADVANCE_PAID' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>
-                            {apt.paymentStatus.replace("_", " ")}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStatusModalApt(apt);
+                              setNewPayStatus(apt.paymentStatus);
+                              setSyncAmountsOnStatus(false);
+                            }}
+                            className="group/badge inline-flex items-center gap-1.5 text-left focus:outline-none cursor-pointer"
+                            title="Click to manually update or auto-sync payment status"
+                          >
+                            <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase transition-all group-hover/badge:ring-2 group-hover/badge:ring-offset-1 ${apt.paymentStatus === 'FULLY_PAID' ? 'bg-emerald-100 text-emerald-800 group-hover/badge:ring-emerald-400' : apt.paymentStatus === 'ADVANCE_PAID' ? 'bg-blue-100 text-blue-800 group-hover/badge:ring-blue-400' : 'bg-amber-100 text-amber-800 group-hover/badge:ring-amber-400'}`}>
+                              {apt.paymentStatus.replace("_", " ")}
+                            </span>
+                            <Edit className="w-3 h-3 text-slate-400 opacity-60 group-hover/badge:opacity-100 transition-opacity" />
+                          </button>
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex flex-col items-end gap-2">
@@ -316,6 +393,13 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
                             </Button>
                             <Button asChild size="sm" variant="outline" className="h-8">
                               <Link href={`/admin/appointments/${apt.id}`}><Eye className="w-3 h-3 mr-1.5" /> View</Link>
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => {
+                              setStatusModalApt(apt);
+                              setNewPayStatus(apt.paymentStatus);
+                              setSyncAmountsOnStatus(false);
+                            }} className="h-8 text-xs text-slate-600 hover:text-slate-900 border border-slate-100">
+                              <Activity className="w-3 h-3 mr-1.5 text-blue-500" /> Status
                             </Button>
                             {remaining > 0 && apt.status !== "CANCELLED" ? (
                               <Button size="sm" onClick={() => handleOpenManualPayment(apt)} className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -656,6 +740,104 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* UPDATE PAYMENT STATUS MODAL */}
+      <Dialog open={!!statusModalApt} onOpenChange={(open) => !open && setStatusModalApt(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-slate-900 text-lg">
+              <Activity className="w-5 h-5 text-blue-600" />
+              Update Payment Status
+            </DialogTitle>
+          </DialogHeader>
+
+          {statusModalApt && (
+            <div className="space-y-4 py-2">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+                <div className="font-semibold text-slate-800">{statusModalApt.child?.name} (Parent: {statusModalApt.customer?.name})</div>
+                <div className="text-slate-500">Booking ID: #{statusModalApt.id}</div>
+                <div className="flex justify-between pt-1 text-slate-700 border-t border-slate-200">
+                  <span>Fee: ₹{statusModalApt.totalAmount}</span>
+                  <span>Paid: ₹{statusModalApt.advancePaid + statusModalApt.balancePaid}</span>
+                  <span className="font-bold">Current: {statusModalApt.paymentStatus}</span>
+                </div>
+              </div>
+
+              {/* Automatic Sync Option */}
+              <div className="p-3 bg-blue-50/60 rounded-lg border border-blue-100 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-blue-900">Automatic Status Calculation</div>
+                  <div className="text-[11px] text-blue-700">Calculate status based on actual fee and payments</div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={statusLoading}
+                  onClick={() => handleAutoSyncSingle(statusModalApt.id)}
+                  className="bg-white border-blue-200 text-blue-700 hover:bg-blue-100 h-8 text-xs shrink-0"
+                >
+                  <RefreshCw className={`w-3 h-3 mr-1 ${statusLoading ? "animate-spin" : ""}`} /> Auto-Sync
+                </Button>
+              </div>
+
+              {/* Manual Status Override */}
+              <div className="space-y-2 pt-1">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-600">Manual Status Override</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID", "FULLY_PAID"] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setNewPayStatus(st)}
+                      className={`p-2.5 rounded-lg border text-xs font-semibold text-center transition-all ${
+                        newPayStatus === st
+                          ? "bg-emerald-50 border-emerald-500 text-emerald-800 shadow-sm"
+                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {st.replace("_", " ")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sync Amounts Checkbox */}
+              {newPayStatus === "FULLY_PAID" && (
+                <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={syncAmountsOnStatus}
+                    onChange={(e) => setSyncAmountsOnStatus(e.target.checked)}
+                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 mt-0.5"
+                  />
+                  <span>Automatically adjust recorded balance to equal full fee (₹{statusModalApt.totalAmount})</span>
+                </label>
+              )}
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStatusModalApt(null)}
+                  className="flex-1"
+                  disabled={statusLoading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleUpdateStatus}
+                  disabled={statusLoading || (newPayStatus === statusModalApt.paymentStatus && !syncAmountsOnStatus)}
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                >
+                  {statusLoading ? "Saving..." : "Save Manual Status"}
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
