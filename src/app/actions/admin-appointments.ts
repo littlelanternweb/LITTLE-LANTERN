@@ -527,6 +527,84 @@ export async function deleteAppointment(id: string) {
   }
 }
 
+export async function deletePayment(transactionId: string) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized access" };
+  }
+
+  try {
+    const transaction = await prisma.transaction.findUnique({
+      where: { id: transactionId },
+      include: { appointment: { include: { transactions: true } } }
+    });
+
+    if (!transaction) return { error: "Payment transaction not found" };
+
+    const apt = transaction.appointment;
+
+    // Remaining transactions excluding this one
+    const remainingTransactions = apt.transactions.filter(t => t.id !== transactionId && t.status === "SUCCESS");
+
+    const newAdvancePaid = remainingTransactions
+      .filter(t => t.type === "ADVANCE")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const newBalancePaid = remainingTransactions
+      .filter(t => t.type !== "ADVANCE")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const totalPaid = newAdvancePaid + newBalancePaid;
+
+    let paymentStatus = "PENDING";
+    if (apt.totalAmount > 0 && totalPaid >= apt.totalAmount) {
+      paymentStatus = "FULLY_PAID";
+    } else if (newAdvancePaid > 0 && newBalancePaid === 0) {
+      paymentStatus = "ADVANCE_PAID";
+    } else if (totalPaid > 0) {
+      paymentStatus = "PARTIALLY_PAID";
+    }
+
+    // Delete the transaction record
+    await prisma.transaction.delete({
+      where: { id: transactionId }
+    });
+
+    // If no transactions remain, clean up legacy payment record
+    if (remainingTransactions.length === 0) {
+      await prisma.payment.deleteMany({
+        where: { appointmentId: apt.id }
+      });
+    }
+
+    // Update appointment
+    await prisma.appointment.update({
+      where: { id: apt.id },
+      data: {
+        advancePaid: newAdvancePaid,
+        balancePaid: newBalancePaid,
+        paymentStatus
+      }
+    });
+
+    await logActivity(
+      "PAYMENT_DELETED",
+      apt.id,
+      `Deleted payment of ₹${transaction.amount} (${transaction.method}, ${transaction.type}). Remaining balance: ₹${Math.max(0, apt.totalAmount - totalPaid)}`
+    );
+
+    revalidatePath("/admin/payments");
+    revalidatePath(`/admin/appointments/${apt.id}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin");
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to delete payment:", error);
+    return { error: error?.message || "Failed to delete payment." };
+  }
+}
+
 /**
  * Manually update payment status for an appointment
  */

@@ -14,11 +14,12 @@ import {
   recordManualPayment,
   updateAppointmentPaymentStatus,
   syncAppointmentPaymentStatus,
-  updateAppointmentFee
+  updateAppointmentFee,
+  deletePayment
 } from "@/app/actions/admin-appointments";
 import { generateInvoice, sendInvoiceEmail } from "@/app/actions/admin-invoices";
 import { toast } from "sonner";
-import { IndianRupee, ArrowLeft, RefreshCw, CheckCircle, CreditCard, UserPlus, FileText, Download, Send, MessageCircle, Edit, Activity } from "lucide-react";
+import { IndianRupee, ArrowLeft, RefreshCw, CheckCircle, CreditCard, UserPlus, FileText, Download, Send, MessageCircle, Edit, Activity, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 export function AppointmentDetailClient({ appointment, specialists, isAdmin }: any) {
@@ -179,6 +180,18 @@ My Lantern — Child & Family Consultation Centre
     } else {
       toast.success("Transaction updated");
       setEditTxOpen(false);
+      setTimeout(() => window.location.reload(), 500);
+    }
+  };
+
+  const handleDeletePayment = async (txId: string, amount: number) => {
+    if (!confirm(`Are you sure you want to delete this payment of ₹${amount}? This will deduct the amount from the appointment balance.`)) return;
+    setLoading(true);
+    const res = await deletePayment(txId);
+    setLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Payment deleted successfully.");
       setTimeout(() => window.location.reload(), 500);
     }
   };
@@ -368,9 +381,14 @@ My Lantern — Child & Family Consultation Centre
                           <p className="text-[10px] font-medium text-emerald-600 uppercase">{t.status}</p>
                         </div>
                         {isAdmin && (
-                          <Button variant="ghost" size="sm" onClick={() => openEditModal(t)} className="h-6 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50">
-                            Edit
-                          </Button>
+                          <div className="flex items-center gap-1 mt-1">
+                            <Button variant="ghost" size="sm" onClick={() => openEditModal(t)} className="h-6 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                              Edit
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeletePayment(t.id, t.amount)} className="h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50">
+                              <Trash2 className="w-3 h-3 mr-1" /> Delete
+                            </Button>
+                          </div>
                         )}
                       </div>
                     </div>

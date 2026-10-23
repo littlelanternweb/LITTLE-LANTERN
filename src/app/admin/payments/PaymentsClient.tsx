@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download, Plus, Check, RefreshCw, Activity } from "lucide-react";
+import { Eye, CreditCard, Search, ArrowLeft, IndianRupee, Edit, FileText, Download, Plus, Check, RefreshCw, Activity, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -17,7 +17,8 @@ import {
   updateAppointmentPaymentStatus,
   syncAppointmentPaymentStatus,
   syncAllPaymentStatuses,
-  updateAppointmentFee
+  updateAppointmentFee,
+  deletePayment
 } from "@/app/actions/admin-appointments";
 import { generateInvoice } from "@/app/actions/admin-invoices";
 
@@ -264,6 +265,18 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
     }
   };
 
+  const handleDeletePayment = async (txId: string, amount: number) => {
+    if (!confirm(`Are you sure you want to delete this payment of ₹${amount}? This will deduct the amount from the appointment balance.`)) return;
+    setLoading(true);
+    const res = await deletePayment(txId);
+    setLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Payment deleted successfully.");
+      setTimeout(() => window.location.reload(), 600);
+    }
+  };
+
   const totalRevenue = transactions.reduce((sum: number, t: any) => sum + t.amount, 0);
 
   return (
@@ -463,22 +476,29 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex flex-col items-end gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => {
-                              setEditTx(t);
-                              setEditAmount(t.amount);
-                              setEditMethod(t.method);
-                              setEditDate(new Date(t.date).toISOString().slice(0, 16));
-                              setEditNotes(t.notes || "");
-                              setEditRef(t.reference || "");
-                            }} className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border border-blue-100">
-                              <Edit className="w-4 h-4 mr-1.5" /> Edit
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => handleDownloadInvoice(t.appointmentId)} disabled={invoiceLoadingId === t.appointmentId} className="h-8 text-slate-500">
-                              {invoiceLoadingId === t.appointmentId ? <IndianRupee className="w-3 h-3 mr-1.5 animate-pulse" /> : <FileText className="w-3 h-3 mr-1.5" />} Invoice
-                            </Button>
-                            <Button asChild size="sm" variant="ghost" className="h-8 text-slate-500">
-                              <Link href={`/admin/appointments/${t.appointmentId}`}><Eye className="w-3 h-3 mr-1.5" /> View</Link>
-                            </Button>
+                            <div className="flex items-center gap-1.5">
+                              <Button variant="ghost" size="sm" onClick={() => {
+                                setEditTx(t);
+                                setEditAmount(t.amount);
+                                setEditMethod(t.method);
+                                setEditDate(new Date(t.date).toISOString().slice(0, 16));
+                                setEditNotes(t.notes || "");
+                                setEditRef(t.reference || "");
+                              }} className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 border border-blue-100 h-8 px-2.5">
+                                <Edit className="w-3.5 h-3.5 mr-1" /> Edit
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => handleDeletePayment(t.id, t.amount)} className="text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-100 h-8 px-2.5">
+                                <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Button size="sm" variant="ghost" onClick={() => handleDownloadInvoice(t.appointmentId)} disabled={invoiceLoadingId === t.appointmentId} className="h-8 text-slate-500">
+                                {invoiceLoadingId === t.appointmentId ? <IndianRupee className="w-3 h-3 mr-1.5 animate-pulse" /> : <FileText className="w-3 h-3 mr-1.5" />} Invoice
+                              </Button>
+                              <Button asChild size="sm" variant="ghost" className="h-8 text-slate-500">
+                                <Link href={`/admin/appointments/${t.appointmentId}`}><Eye className="w-3 h-3 mr-1.5" /> View</Link>
+                              </Button>
+                            </div>
                           </div>
                         </td>
                       </tr>
