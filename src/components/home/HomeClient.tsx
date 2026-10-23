@@ -4,8 +4,8 @@ import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen } from "lucide-react";
-import { useRef } from "react";
+import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState, useEffect } from "react";
 
 // Reusable scroll-triggered section wrapper
 function AnimatedSection({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
@@ -66,6 +66,41 @@ const ALL_SERVICES = [
 import { PosterCarousel } from "./PosterCarousel";
 
 export function HomeClient({ specialists, posters }: { specialists: any[], posters?: any[] }) {
+  const specialistScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const checkScroll = () => {
+    if (specialistScrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = specialistScrollRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  useEffect(() => {
+    checkScroll();
+    const el = specialistScrollRef.current;
+    if (el) {
+      el.addEventListener("scroll", checkScroll, { passive: true });
+      window.addEventListener("resize", checkScroll);
+      return () => {
+        el.removeEventListener("scroll", checkScroll);
+        window.removeEventListener("resize", checkScroll);
+      };
+    }
+  }, [specialists]);
+
+  const scrollSpecialists = (direction: "left" | "right") => {
+    if (specialistScrollRef.current) {
+      const scrollAmount = 320;
+      specialistScrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth"
+      });
+    }
+  };
+
   return (
     <div className="bg-white text-slate-800 selection:bg-primary/20 selection:text-primary">
       
@@ -185,27 +220,53 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
       {/* 3. SPECIALISTS SECTION */}
       <section id="specialists" className="py-16 bg-slate-50/50 border-t border-slate-100">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <AnimatedSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+          <AnimatedSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
             <div className="max-w-xl">
               <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Meet our specialists</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Our team brings years of experience and deep compassion to every consultation.
               </p>
             </div>
-            <Button asChild variant="outline" className="shrink-0 h-10 px-5 text-sm border-slate-200">
-              <Link href="/specialists">View All</Link>
-            </Button>
+            <div className="flex items-center gap-3">
+              {/* Left / Right scroll arrows */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => scrollSpecialists("left")}
+                  disabled={!canScrollLeft}
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-30 disabled:cursor-not-allowed shadow-sm transition-all"
+                  aria-label="Scroll left"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSpecialists("right")}
+                  disabled={!canScrollRight}
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-30 disabled:cursor-not-allowed shadow-sm transition-all"
+                  aria-label="Scroll right"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <Button asChild variant="outline" className="shrink-0 h-9 px-4 text-sm border-slate-200">
+                <Link href="/specialists">View All</Link>
+              </Button>
+            </div>
           </AnimatedSection>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {specialists.slice(0, 4).map((spec, i) => (
+          <div 
+            ref={specialistScrollRef}
+            className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 scroll-smooth snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-6 px-6 lg:-mx-8 lg:px-8"
+          >
+            {specialists.map((spec, i) => (
               <motion.div
                 key={spec.id}
                 initial={{ opacity: 0, y: 15 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.3, delay: i * 0.05, ease: "easeOut" }}
-                className="group bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-[0_4px_16px_rgb(0,0,0,0.04)] hover:border-primary/20 transition-all duration-300 flex flex-col"
+                transition={{ duration: 0.3, delay: Math.min(i * 0.05, 0.3), ease: "easeOut" }}
+                className="w-[260px] sm:w-[280px] md:w-[295px] shrink-0 snap-start group bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-[0_4px_16px_rgb(0,0,0,0.04)] hover:border-primary/20 transition-all duration-300 flex flex-col"
               >
                 <div className="h-[200px] relative bg-slate-50 overflow-hidden">
                   {spec.imageUrl ? (
@@ -249,7 +310,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
             ))}
             
             {specialists.length === 0 && (
-              <div className="col-span-full py-10 text-center text-sm text-slate-500 bg-white border border-slate-100 rounded-xl">
+              <div className="w-full py-10 text-center text-sm text-slate-500 bg-white border border-slate-100 rounded-xl">
                 Specialists directory is currently being updated.
               </div>
             )}

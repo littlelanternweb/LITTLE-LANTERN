@@ -4,12 +4,11 @@ import { prisma } from "@/lib/db";
 export const revalidate = 60; // ISR for homepage
 
 export default async function Home() {
-  // Fetch a few featured specialists for the homepage
+  // Fetch active specialists for the homepage scrollable showcase
   const specialistsRaw = await prisma.specialist.findMany({
     where: { isActive: true },
     include: { services: true },
     orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
-    take: 4,
   });
 
   // Strip massive Base64 strings to prevent client-side JSON serialization hang
