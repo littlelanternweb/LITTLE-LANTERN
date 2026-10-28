@@ -56,8 +56,16 @@ export function Footer() {
             <h3 className="text-slate-900 font-semibold mb-4 text-sm">Contact Us</h3>
             <ul className="space-y-3 text-sm">
               <li className="text-slate-500">
-                My Lantern<br/>
-                Wandoor, Kerala 679328
+                <a 
+                  href="https://maps.app.goo.gl/8APbA9sZBULQ66iP6?g_st=ac" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="hover:text-primary transition-colors block"
+                  title="View on Google Maps"
+                >
+                  My Lantern Counselling Hub<br/>
+                  Wandoor, Kerala 679328
+                </a>
               </li>
               <li className="pt-2">
                 <a href="tel:+919061757373" className="block text-primary hover:underline">90617 57373</a>

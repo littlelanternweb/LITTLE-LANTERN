@@ -417,7 +417,14 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-slate-900 mb-0.5">Location</h3>
-                      <p className="text-[13px] text-slate-600">My Lantern<br/>Wandoor, Kerala 679328</p>
+                      <a 
+                        href="https://maps.app.goo.gl/8APbA9sZBULQ66iP6?g_st=ac" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-[13px] text-slate-600 hover:text-primary transition-colors block"
+                      >
+                        My Lantern Counselling Hub<br/>Wandoor, Kerala 679328
+                      </a>
                     </div>
                   </div>
                   
@@ -449,17 +456,23 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                   <Button asChild variant="outline" className="rounded-md border-slate-200 h-10 px-5 text-sm hover:bg-slate-50">
                     <a href="https://wa.me/919061757373" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                   </Button>
+                  <Button asChild variant="outline" className="rounded-md border-slate-200 h-10 px-5 text-sm hover:bg-slate-50 text-slate-700">
+                    <a href="https://maps.app.goo.gl/8APbA9sZBULQ66iP6?g_st=ac" target="_blank" rel="noopener noreferrer">
+                      Get Directions
+                    </a>
+                  </Button>
                 </div>
               </div>
               <div className="bg-slate-100 min-h-[250px] md:min-h-full relative overflow-hidden">
                  <iframe 
-                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3916.035342674488!2d76.2307844!3d11.1851941!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ba631b1c55d0121%3A0x8e87d1dfc83690d7!2sWandoor%2C%20Kerala%20679328!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin" 
+                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3915.9329762142413!2d76.231608!3d11.196188!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ba631001d786837%3A0xcabf1a3a02bd9e6a!2sMy%20Lantern%20Counselling%20hub!5e0!3m2!1sen!2sin!4v1730135000000!5m2!1sen!2sin" 
                    width="100%" 
                    height="100%" 
                    style={{ border: 0, position: 'absolute', inset: 0 }} 
                    allowFullScreen 
                    loading="lazy" 
                    referrerPolicy="no-referrer-when-downgrade"
+                   title="My Lantern Location Map"
                  />
               </div>
             </div>

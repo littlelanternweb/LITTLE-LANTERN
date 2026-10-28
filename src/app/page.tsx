@@ -45,9 +45,10 @@ export default async function Home() {
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: 11.1925, // Note: replace with exact Wandoor lat/lng if available
-      longitude: 76.2361
+      latitude: 11.196188,
+      longitude: 76.234188
     },
+    hasMap: "https://maps.app.goo.gl/8APbA9sZBULQ66iP6?g_st=ac",
     medicalSpecialty: [
       "Child Psychology",
       "Special Education",
