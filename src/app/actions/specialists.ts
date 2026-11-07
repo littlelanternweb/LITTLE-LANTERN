@@ -6,9 +6,32 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
   const where: any = { isActive: true };
 
   if (searchParams?.service) {
-    where.services = {
-      some: { slug: searchParams.service }
-    };
+    const s = searchParams.service.toLowerCase();
+    if (s === 'remedial-education' || s === 'remedial-teaching') {
+      where.OR = [
+        { services: { some: { slug: { in: ['remedial-education', 'remedial-teaching'] } } } },
+        { designation: { contains: 'Remedial', mode: 'insensitive' } },
+        { category: { contains: 'Remedial', mode: 'insensitive' } },
+        { category: { in: ['Teacher / Faculty ( KG to 10)', 'Special / Remedial Educator'] } }
+      ];
+    } else if (s === 'special-education') {
+      where.OR = [
+        { services: { some: { slug: 'special-education' } } },
+        { designation: { contains: 'Special Educator', mode: 'insensitive' } },
+        { category: { contains: 'Special', mode: 'insensitive' } },
+        { category: { in: ['Learning Support Specialist', 'Special / Remedial Educator'] } }
+      ];
+    } else if (s === 'learning-disability-support' || s === 'learning-assessment') {
+      where.OR = [
+        { services: { some: { slug: s } } },
+        { designation: { in: ['Special Educator', 'Remedial Teacher'] } },
+        { category: { in: ['Learning Support Specialist', 'Special / Remedial Educator'] } }
+      ];
+    } else {
+      where.services = {
+        some: { slug: searchParams.service }
+      };
+    }
   }
   
   if (searchParams?.category) {
@@ -19,6 +42,16 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
       categoryMatches = [
         { category: { in: ['General Counsellor', 'Counsellor', 'Consultant'] } },
         { designation: 'General Counsellor' }
+      ];
+    } else if (cat === 'Special Educator') {
+      categoryMatches = [
+        { designation: { contains: 'Special Educator', mode: 'insensitive' } },
+        { category: { in: ['Special Educator', 'Special / Remedial Educator', 'Learning Support Specialist'] } }
+      ];
+    } else if (cat === 'Remedial Teacher') {
+      categoryMatches = [
+        { designation: { contains: 'Remedial', mode: 'insensitive' } },
+        { category: { in: ['Remedial Teacher', 'Special / Remedial Educator', 'Teacher / Faculty ( KG to 10)'] } }
       ];
     } else if (cat === 'Special / Remedial Educator') {
       categoryMatches = [
@@ -37,7 +70,15 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
       ];
     }
 
-    where.OR = categoryMatches;
+    if (where.OR) {
+      where.AND = [
+        { OR: where.OR },
+        { OR: categoryMatches }
+      ];
+      delete where.OR;
+    } else {
+      where.OR = categoryMatches;
+    }
   }
 
   if (searchParams?.q) {
@@ -47,10 +88,14 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
       { designation: { contains: q, mode: 'insensitive' } },
       { category: { contains: q, mode: 'insensitive' } },
       { specialization: { contains: q, mode: 'insensitive' } },
-      { qualifications: { contains: q, mode: 'insensitive' } }
+      { qualifications: { contains: q, mode: 'insensitive' } },
+      { bio: { contains: q, mode: 'insensitive' } },
+      { services: { some: { name: { contains: q, mode: 'insensitive' } } } }
     ];
 
-    if (where.OR) {
+    if (where.AND) {
+      where.AND.push({ OR: searchConditions });
+    } else if (where.OR) {
       where.AND = [
         { OR: where.OR },
         { OR: searchConditions }

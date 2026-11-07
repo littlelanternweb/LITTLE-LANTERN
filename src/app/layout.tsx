@@ -12,13 +12,17 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.mylantern.in"),
   title: {
-    default: "My Lantern | Child & Family Consultation Centre in Wandoor, Kerala",
+    default: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
     template: "%s | My Lantern",
   },
-  description: "A premium child & family consultation centre in Wandoor, Kerala. Expert guidance in child counselling, special education, speech therapy, and psychometric testing.",
+  description: "Premier Child & Family Consultation Centre in Wandoor, Kerala. Expert support by certified Special Educators, Remedial Teachers, Child Psychologists, and Speech Therapists for learning disabilities, ADHD, autism & academic remediation.",
   keywords: [
-    "Child & Family Consultation Centre", "Child Consultation Centre", "Child Psychology", "Special Educator", 
+    "Remedial Teacher", "Remedial Teacher in Kerala", "Remedial Teacher Wandoor", "Remedial Teaching", "Remedial Education",
+    "Special Educator", "Special Educator in Kerala", "Special Educator Wandoor", "Special Education Teacher",
+    "Special / Remedial Educator", "Learning Support Specialist", "Learning Disability Support",
+    "Child & Family Consultation Centre", "Child Consultation Centre", "Child Psychology", 
     "Speech Therapy", "Child Counselling", "Psychometric Testing", 
     "Career Counselling", "Wandoor", "Kerala", "My Lantern"
   ],
@@ -28,18 +32,25 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "https://www.mylantern.in",
-    title: "My Lantern | Child & Family Consultation Centre in Wandoor, Kerala",
-    description: "Expert guidance for every child's unique journey. A premium child & family consultation centre in Wandoor, Kerala.",
+    title: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
+    description: "Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers in Wandoor, Kerala.",
     siteName: "My Lantern",
   },
   twitter: {
     card: "summary_large_image",
-    title: "My Lantern | Child & Family Consultation Centre",
-    description: "Expert guidance for every child's unique journey. A premium child & family consultation centre in Wandoor, Kerala.",
+    title: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
+    description: "Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers in Wandoor, Kerala.",
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 

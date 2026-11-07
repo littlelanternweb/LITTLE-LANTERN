@@ -13,13 +13,44 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const specialist = await getSpecialistById(params.id);
   if (!specialist) return { title: "Specialist Not Found | My Lantern" };
 
+  const isRemedial = specialist.designation?.toLowerCase().includes("remedial") || specialist.category?.toLowerCase().includes("remedial");
+  const isSpecialEducator = specialist.designation?.toLowerCase().includes("special educator") || specialist.category?.toLowerCase().includes("special educator");
+
+  let pageTitle = `${specialist.name} - ${specialist.designation} | My Lantern, Kerala`;
+  let pageDesc = `Book a consultation with ${specialist.name}, ${specialist.designation} at My Lantern Child & Family Consultation Centre in Wandoor, Kerala. Expertise: ${specialist.specialization}.`;
+  let keywords = [specialist.name, specialist.designation, specialist.category, "Wandoor", "Kerala", "My Lantern"];
+
+  if (isRemedial) {
+    pageTitle = `${specialist.name} | Certified Remedial Teacher in Kerala - My Lantern`;
+    pageDesc = `Book a consultation with ${specialist.name}, qualified Remedial Teacher at My Lantern in Wandoor, Kerala. Specializing in ${specialist.specialization}, individualized remedial education, and foundational academic support.`;
+    keywords = [
+      specialist.name, "Remedial Teacher", "Remedial Teacher Kerala", "Remedial Teacher Wandoor",
+      "Remedial Teaching", "Remedial Education", "Academic Support", "Learning Disability Support",
+      specialist.category, "Wandoor", "Kerala", "My Lantern"
+    ];
+  } else if (isSpecialEducator) {
+    pageTitle = `${specialist.name} | Certified Special Educator in Kerala - My Lantern`;
+    pageDesc = `Book a consultation with ${specialist.name}, certified Special Educator at My Lantern in Wandoor, Kerala. Expert support for ${specialist.specialization}, ADHD, autism, dyslexia & neurodivergent learners.`;
+    keywords = [
+      specialist.name, "Special Educator", "Special Educator Kerala", "Special Educator Wandoor",
+      "Special Education Teacher", "Learning Support Specialist", "ADHD Special Educator", "Autism Support",
+      specialist.category, "Wandoor", "Kerala", "My Lantern"
+    ];
+  }
+
   return {
-    title: `${specialist.name} - ${specialist.designation} | My Lantern, Kerala`,
-    description: `Book a consultation with ${specialist.name}, ${specialist.designation} at My Lantern Child & Family Consultation Centre in Wandoor, Kerala. Expertise: ${specialist.specialization}.`,
-    keywords: [specialist.name, specialist.designation, specialist.category, "Wandoor", "Kerala", "My Lantern"],
+    title: pageTitle,
+    description: pageDesc,
+    keywords,
+    alternates: {
+      canonical: `https://www.mylantern.in/specialists/${specialist.id}`,
+    },
     openGraph: {
-      title: `${specialist.name} - ${specialist.designation} | My Lantern`,
-      description: `Book a consultation with ${specialist.name} in Wandoor, Kerala.`,
+      title: pageTitle,
+      description: pageDesc,
+      url: `https://www.mylantern.in/specialists/${specialist.id}`,
+      siteName: "My Lantern",
+      locale: "en_IN",
       images: specialist.imageUrl ? [{ url: `https://www.mylantern.in/api/specialists/${specialist.id}/image` }] : [],
     }
   };
@@ -33,26 +64,78 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
     notFound();
   }
 
+  const isRemedial = specialist.designation?.toLowerCase().includes("remedial") || specialist.category?.toLowerCase().includes("remedial");
+  const isSpecialEducator = specialist.designation?.toLowerCase().includes("special educator") || specialist.category?.toLowerCase().includes("special educator");
+
+  const schemaType = isRemedial || isSpecialEducator ? "Person" : "Physician";
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Physician",
-    "name": specialist.name,
-    "jobTitle": specialist.designation,
-    "medicalSpecialty": specialist.category,
-    "description": specialist.bio,
-    "image": specialist.imageUrl ? `https://www.mylantern.in/api/specialists/${specialist.id}/image` : "https://www.mylantern.in/logo.jpg",
-    "url": `https://www.mylantern.in/specialists/${specialist.id}`,
-    "worksFor": {
-      "@type": "MedicalClinic",
-      "name": "My Lantern Child & Family Consultation Centre",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Wandoor",
-        "addressRegion": "Kerala",
-        "postalCode": "679328",
-        "addressCountry": "IN"
+    "@graph": [
+      {
+        "@type": schemaType,
+        "@id": `https://www.mylantern.in/specialists/${specialist.id}#profile`,
+        "name": specialist.name,
+        "jobTitle": specialist.designation,
+        "description": specialist.bio,
+        "image": specialist.imageUrl ? `https://www.mylantern.in/api/specialists/${specialist.id}/image` : "https://www.mylantern.in/logo.jpg",
+        "url": `https://www.mylantern.in/specialists/${specialist.id}`,
+        ...(isRemedial || isSpecialEducator ? {
+          "hasOccupation": {
+            "@type": "Occupation",
+            "name": specialist.designation,
+            "description": specialist.specialization || specialist.bio
+          },
+          "knowsAbout": [
+            "Special Education",
+            "Remedial Teaching",
+            "Individualized Learning Support",
+            "Learning Disabilities",
+            "ADHD & Autism Support",
+            specialist.specialization
+          ]
+        } : {
+          "medicalSpecialty": specialist.category
+        }),
+        "worksFor": {
+          "@type": "MedicalClinic",
+          "name": "My Lantern Child & Family Consultation Centre",
+          "url": "https://www.mylantern.in",
+          "telephone": "+919061757373",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Wandoor",
+            "addressRegion": "Kerala",
+            "postalCode": "679328",
+            "addressCountry": "IN"
+          }
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `https://www.mylantern.in/specialists/${specialist.id}#breadcrumb`,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://www.mylantern.in"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Specialists",
+            "item": "https://www.mylantern.in/specialists"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": `${specialist.name} (${specialist.designation})`,
+            "item": `https://www.mylantern.in/specialists/${specialist.id}`
+          }
+        ]
       }
-    }
+    ]
   };
 
   return (

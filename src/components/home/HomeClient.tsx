@@ -4,7 +4,7 @@ import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen, ChevronLeft, ChevronRight, GraduationCap } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 
 // Reusable scroll-triggered section wrapper
@@ -123,7 +123,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
               </motion.h1>
               
               <motion.p variants={fadeUp} className="text-base text-slate-600 mb-6 leading-relaxed max-w-md">
-                Expert guidance for every child's unique journey. A warm, professional environment for learning, behavior, and well-being.
+                Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers. A warm, supportive environment for individualized learning, therapy, and child development in Wandoor, Kerala.
               </motion.p>
               
               <motion.div variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
@@ -224,7 +224,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
             <div className="max-w-xl">
               <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Meet our specialists</h2>
               <p className="mt-2 text-sm text-slate-600">
-                Our team brings years of experience and deep compassion to every consultation.
+                Experienced Child Psychologists, certified Special Educators, and dedicated Remedial Teachers guiding your child's growth.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -397,6 +397,34 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                   </motion.li>
                 ))}
               </ul>
+
+              {/* Special Education & Remedial Support Highlight */}
+              <div className="mt-8 pt-6 border-t border-slate-100 grid sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 hover:border-primary/20 transition-all">
+                  <h3 className="font-semibold text-slate-900 text-sm flex items-center gap-2 mb-1">
+                    <BookOpen className="w-4 h-4 text-primary" />
+                    Special Education
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Personalized learning plans (IEP) for neurodivergent learners, autism spectrum, ADHD, and developmental milestones.
+                  </p>
+                  <Link href="/specialists?category=Special+Educator" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
+                    Special Educators <ArrowRight className="w-3 h-3 ml-1" />
+                  </Link>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 hover:border-primary/20 transition-all">
+                  <h3 className="font-semibold text-slate-900 text-sm flex items-center gap-2 mb-1">
+                    <GraduationCap className="w-4 h-4 text-primary" />
+                    Remedial Teaching
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Targeted one-on-one academic support to bridge foundational gaps in reading, writing, math, and school curriculum.
+                  </p>
+                  <Link href="/specialists?category=Remedial+Teacher" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
+                    Remedial Teachers <ArrowRight className="w-3 h-3 ml-1" />
+                  </Link>
+                </div>
+              </div>
             </motion.div>
           </div>
         </div>

@@ -10,9 +10,24 @@ import { CategoryFilter } from "@/components/specialists/CategoryFilter";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Our Specialists | Best Child Psychologists & Special Educators in Kerala",
-  description: "Meet our multidisciplinary team of child psychologists, special educators, speech therapists, and counsellors at My Lantern, Wandoor, Kerala.",
-  keywords: ["Child Psychologists Kerala", "Special Educators Wandoor", "Speech Therapists Kerala", "Child Counselling Wandoor"],
+  title: "Special Educators, Remedial Teachers & Child Psychologists in Kerala | My Lantern",
+  description: "Find and book certified Special Educators, Remedial Teachers, Child Psychologists, and Speech Therapists at My Lantern in Wandoor, Kerala. Specialized learning support for ADHD, autism, dyslexia, and developmental delays.",
+  keywords: [
+    "Special Educator Kerala", "Special Educator Wandoor", "Remedial Teacher Kerala", "Remedial Teacher Wandoor",
+    "Remedial Teaching Malappuram", "Special Education Support", "Learning Support Specialists",
+    "Child Psychologists Kerala", "Speech Therapists Kerala", "Child Counselling Wandoor", "My Lantern Specialists"
+  ],
+  alternates: {
+    canonical: "https://www.mylantern.in/specialists",
+  },
+  openGraph: {
+    title: "Special Educators, Remedial Teachers & Child Psychologists in Kerala | My Lantern",
+    description: "Book appointments with certified Special Educators, Remedial Teachers, and Child Psychologists at My Lantern in Wandoor, Kerala.",
+    url: "https://www.mylantern.in/specialists",
+    siteName: "My Lantern",
+    locale: "en_IN",
+    type: "website",
+  },
 };
 
 export const dynamic = "force-dynamic"; // Ensure search params and list are always up-to-date
@@ -21,8 +36,31 @@ export default async function SpecialistsPage(props: { searchParams: { q?: strin
   const searchParams = await props.searchParams;
   const specialists = await getSpecialists(searchParams);
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "My Lantern Specialists - Special Educators, Remedial Teachers & Psychologists",
+    "description": "Directory of certified Special Educators, Remedial Teachers, and Child Psychologists at My Lantern in Wandoor, Kerala.",
+    "numberOfItems": specialists.length,
+    "itemListElement": specialists.map((s, idx) => ({
+      "@type": "ListItem",
+      "position": idx + 1,
+      "item": {
+        "@type": "Person",
+        "name": s.name,
+        "jobTitle": s.designation,
+        "description": s.bio,
+        "url": `https://www.mylantern.in/specialists/${s.id}`
+      }
+    }))
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 pt-24 pb-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         
         {/* Header */}

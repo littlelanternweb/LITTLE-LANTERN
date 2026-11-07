@@ -41,13 +41,15 @@ export function Footer() {
 
           {/* Services Col */}
           <div className="lg:col-span-3">
-            <h3 className="text-slate-900 font-semibold mb-4 text-sm">Services</h3>
+            <h3 className="text-slate-900 font-semibold mb-4 text-sm">Services & Support</h3>
             <ul className="space-y-3 text-sm">
-              <li><Link href="/specialists?service=child-counselling" className="hover:text-primary transition-colors">Child Counselling</Link></li>
               <li><Link href="/specialists?service=special-education" className="hover:text-primary transition-colors">Special Education</Link></li>
+              <li><Link href="/specialists?service=remedial-education" className="hover:text-primary transition-colors">Remedial Teaching</Link></li>
+              <li><Link href="/specialists?category=Special+Educator" className="hover:text-primary transition-colors">Special Educators</Link></li>
+              <li><Link href="/specialists?category=Remedial+Teacher" className="hover:text-primary transition-colors">Remedial Teachers</Link></li>
+              <li><Link href="/specialists?service=child-counselling" className="hover:text-primary transition-colors">Child Counselling</Link></li>
               <li><Link href="/specialists?service=speech-language-support" className="hover:text-primary transition-colors">Speech & Language</Link></li>
               <li><Link href="/specialists?service=psychometric-testing" className="hover:text-primary transition-colors">Psychometric Testing</Link></li>
-              <li><Link href="/specialists?service=career-counselling" className="hover:text-primary transition-colors">Career Counselling</Link></li>
             </ul>
           </div>
 
