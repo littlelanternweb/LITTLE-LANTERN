@@ -41,6 +41,15 @@ export const metadata: Metadata = {
     title: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
     description: "Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers in Wandoor, Kerala.",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.jpg", type: "image/jpeg" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
   robots: {
     index: true,
     follow: true,
