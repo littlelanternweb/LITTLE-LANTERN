@@ -16,7 +16,7 @@ const env = {
 };
 
 console.log("Running Next.js production webpack build (single-worker cPanel mode)...");
-execFileSync(process.execPath, ["--no-wasm-trap-handler", nextBin, "build", "--webpack"], {
+execFileSync(process.execPath, [nextBin, "build", "--webpack"], {
   cwd: rootDir,
   env,
   stdio: "inherit",
