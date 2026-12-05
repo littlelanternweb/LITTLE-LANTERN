@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/technext/mylantern-app
+    - /bin/bash -lc "source /home/technext/nodevenv/mylantern-app/22/bin/activate && cd $DEPLOYPATH && npm install --include=dev && npx prisma db push && node scripts/cpanel-build.js"
+    - /bin/mkdir -p $DEPLOYPATH/tmp
+    - /bin/touch $DEPLOYPATH/tmp/restart.txt
