@@ -27,27 +27,60 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  // Fetch active specialists for the homepage scrollable showcase
-  const specialistsRaw = await prisma.specialist.findMany({
-    where: { isActive: true },
-    include: { services: true },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
-  });
+  // Fetch active specialists and posters without loading multi-MB Base64 image blobs
+  const [specialistsRaw, specialistImageIds, postersRaw] = await Promise.all([
+    prisma.specialist.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        qualifications: true,
+        experience: true,
+        languages: true,
+        bio: true,
+        category: true,
+        specialization: true,
+        consultationType: true,
+        consultationFee: true,
+        isActive: true,
+        advanceAmount: true,
+        status: true,
+        displayOrder: true,
+        services: {
+          select: { id: true, name: true, slug: true, description: true }
+        },
+      },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+    }),
+    prisma.specialist.findMany({
+      where: { isActive: true, imageUrl: { not: null } },
+      select: { id: true },
+    }),
+    prisma.poster.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        title: true,
+        isActive: true,
+        displayOrder: true,
+        duration: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { displayOrder: 'asc' },
+    }),
+  ]);
 
-  // Strip massive Base64 strings to prevent client-side JSON serialization hang
-  const specialists = specialistsRaw.map(s => ({
+  const hasSpecImage = new Set(specialistImageIds.map((s) => s.id));
+  const specialists = specialistsRaw.map((s) => ({
     ...s,
-    imageUrl: s.imageUrl ? `/api/specialists/${s.id}/image` : null
+    imageUrl: hasSpecImage.has(s.id) ? `/api/specialists/${s.id}/image` : null,
   }));
 
-  const postersRaw = await prisma.poster.findMany({
-    where: { isActive: true },
-    orderBy: { displayOrder: 'asc' },
-  });
-  
-  const posters = postersRaw.map(p => ({
+  const posters = postersRaw.map((p) => ({
     ...p,
-    imageUrl: p.imageUrl ? `/api/posters/${p.id}/image` : null
+    imageUrl: `/api/posters/${p.id}/image`,
   }));
 
   const jsonLd = {

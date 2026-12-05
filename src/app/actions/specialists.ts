@@ -106,21 +106,85 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
     }
   }
 
-  return await prisma.specialist.findMany({
-    where,
-    include: {
-      services: true,
-    },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
-  });
+  const [specialists, imageIds] = await Promise.all([
+    prisma.specialist.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        qualifications: true,
+        experience: true,
+        languages: true,
+        bio: true,
+        category: true,
+        specialization: true,
+        consultationType: true,
+        consultationFee: true,
+        isActive: true,
+        advanceAmount: true,
+        email: true,
+        status: true,
+        userId: true,
+        displayOrder: true,
+        subscriptionStatus: true,
+        services: {
+          select: { id: true, name: true, slug: true, description: true }
+        },
+      },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
+    }),
+    prisma.specialist.findMany({
+      where: { ...where, imageUrl: { not: null } },
+      select: { id: true }
+    }),
+  ]);
+
+  const hasImageSet = new Set(imageIds.map((item) => item.id));
+  return specialists.map((s) => ({
+    ...s,
+    imageUrl: hasImageSet.has(s.id) ? `/api/specialists/${s.id}/image` : null,
+  }));
 }
 
 export async function getSpecialistById(id: string) {
-  return await prisma.specialist.findUnique({
-    where: { id, isActive: true },
-    include: {
-      services: true,
-      availability: true,
-    }
-  });
+  const [specialist, imageCount] = await Promise.all([
+    prisma.specialist.findUnique({
+      where: { id, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        qualifications: true,
+        experience: true,
+        languages: true,
+        bio: true,
+        category: true,
+        specialization: true,
+        consultationType: true,
+        consultationFee: true,
+        isActive: true,
+        advanceAmount: true,
+        email: true,
+        status: true,
+        userId: true,
+        displayOrder: true,
+        subscriptionStatus: true,
+        services: {
+          select: { id: true, name: true, slug: true, description: true }
+        },
+        availability: true,
+      }
+    }),
+    prisma.specialist.count({
+      where: { id, isActive: true, imageUrl: { not: null } }
+    })
+  ]);
+
+  if (!specialist) return null;
+
+  return {
+    ...specialist,
+    imageUrl: imageCount > 0 ? `/api/specialists/${specialist.id}/image` : null,
+  };
 }

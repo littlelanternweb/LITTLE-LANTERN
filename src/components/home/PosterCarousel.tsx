@@ -8,6 +8,13 @@ export function PosterCarousel({ posters }: { posters: any[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
+    if (!posters || posters.length <= 1) return;
+    const nextIndex = (currentIndex + 1) % posters.length;
+    const img = new window.Image();
+    img.src = posters[nextIndex].imageUrl;
+  }, [posters, currentIndex]);
+
+  useEffect(() => {
     if (!posters || posters.length === 0) return;
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % posters.length);
@@ -32,6 +39,8 @@ export function PosterCarousel({ posters }: { posters: any[] }) {
           <img
             src={posters[currentIndex].imageUrl}
             alt={posters[currentIndex].title || "Advertising Poster"}
+            decoding="async"
+            fetchPriority={currentIndex === 0 ? "high" : "auto"}
             className="w-full h-auto max-h-[80vh] object-contain"
           />
         </motion.div>

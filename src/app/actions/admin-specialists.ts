@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { invalidateImageCache } from "@/lib/image-cache";
 
 export async function createSpecialist(data: any) {
   try {
@@ -34,8 +35,11 @@ export async function createSpecialist(data: any) {
       await setupFacultyUser(specialist);
     }
 
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (error: any) {
     return { error: error.message || "Failed to create specialist" };
@@ -69,8 +73,11 @@ export async function updateSpecialist(id: string, data: any) {
       await setupFacultyUser(specialist);
     }
 
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (error: any) {
     return { error: error.message || "Failed to update specialist" };
@@ -99,8 +106,11 @@ export async function updateSpecialistOrder(id: string, newOrder: number) {
       )
     );
 
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     revalidatePath("/");
     return { success: true };
   } catch (error: any) {
@@ -160,8 +170,11 @@ export async function deleteSpecialist(id: string) {
       }
     });
 
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     revalidatePath("/admin/users");
     revalidatePath("/admin");
     return { success: true };
@@ -177,8 +190,11 @@ export async function toggleSpecialistStatus(id: string, currentStatus: boolean)
       where: { id },
       data: { isActive: !currentStatus }
     });
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (error: any) {
     return { error: "Failed to update status" };
@@ -216,8 +232,11 @@ export async function addLockedSlot(data: { specialistId: string, date: string, 
         reason: data.reason || null
       }
     });
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (e: any) {
     return { error: "Failed to lock slot" };
@@ -227,8 +246,11 @@ export async function addLockedSlot(data: { specialistId: string, date: string, 
 export async function removeLockedSlot(id: string) {
   try {
     await prisma.lockedSlot.delete({ where: { id } });
+    invalidateImageCache(`specialist:${id}`);
+    revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
+    revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (e: any) {
     return { error: "Failed to remove locked slot" };

@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { invalidateImageCache } from "@/lib/image-cache";
 
 export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
   try {
@@ -29,6 +30,7 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
       }
     });
 
+    invalidateImageCache(`poster:${params.id}`);
     revalidatePath("/");
     revalidatePath("/admin/posters");
 
@@ -52,6 +54,7 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       where: { id: params.id },
     });
 
+    invalidateImageCache(`poster:${params.id}`);
     revalidatePath("/");
     revalidatePath("/admin/posters");
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { invalidateImageCache } from "@/lib/image-cache";
 
 export async function DELETE(
   req: Request,
@@ -61,6 +62,7 @@ export async function DELETE(
       }
     });
 
+    invalidateImageCache(`specialist:${id}`);
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
     revalidatePath("/admin/users");
