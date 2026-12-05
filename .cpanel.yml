@@ -2,6 +2,6 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/technext/mylantern-app
-    - /bin/bash -lc "source /home/technext/nodevenv/mylantern-app/22/bin/activate && cd $DEPLOYPATH && export NODE_OPTIONS='--no-wasm-trap-handler' && npm ci --include=dev && npx prisma db push --skip-generate && node scripts/cpanel-build.js"
+    - /bin/bash -lc "source /home/technext/nodevenv/mylantern-app/22/bin/activate && cd $DEPLOYPATH && LOCK_HASH=$(sha256sum package-lock.json | awk '{print $1}') && if [ ! -f node_modules/.lock-sha ] || [ \"$(cat node_modules/.lock-sha)\" != \"$LOCK_HASH\" ]; then node --no-wasm-trap-handler \"$(which npm)\" install --include=dev --no-save --ignore-scripts && git checkout -- package-lock.json && echo \"$LOCK_HASH\" > node_modules/.lock-sha; fi && node --no-wasm-trap-handler node_modules/prisma/build/index.js generate && node --no-wasm-trap-handler node_modules/prisma/build/index.js db push --skip-generate && node --no-wasm-trap-handler scripts/cpanel-build.js"
     - /bin/mkdir -p $DEPLOYPATH/tmp
     - /bin/touch $DEPLOYPATH/tmp/restart.txt
