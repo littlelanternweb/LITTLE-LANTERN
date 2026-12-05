@@ -20,9 +20,13 @@ fi
 
 if [ ! -f node_modules/.schema-sha ] || [ "$(cat node_modules/.schema-sha)" != "$SCHEMA_HASH" ]; then
   echo "Syncing Prisma client & database schema..."
-  npx prisma generate
-  npx prisma db push --skip-generate
-  echo "$SCHEMA_HASH" > node_modules/.schema-sha
+  if npx prisma generate && npx prisma db push --skip-generate; then
+    echo "$SCHEMA_HASH" > node_modules/.schema-sha
+  elif [ -f node_modules/.prisma/client/index.js ]; then
+    echo "Warning: Prisma CLI hit cPanel runner memory limit; using existing generated Prisma client. Run 'npx prisma generate && npx prisma db push' in Terminal if schema.prisma changed."
+  else
+    exit 1
+  fi
 else
   echo "Prisma schema unchanged (skipping prisma generate/db push)."
 fi
