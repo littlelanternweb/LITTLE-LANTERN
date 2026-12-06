@@ -1,3 +1,18 @@
+// Cap thread pools & visible CPU count BEFORE loading Next.js, Prisma, or sharp on high-core shared hosts (CloudLinux NPROC limit)
+if (!process.env.TOKIO_WORKER_THREADS) process.env.TOKIO_WORKER_THREADS = "2";
+if (!process.env.RAYON_NUM_THREADS) process.env.RAYON_NUM_THREADS = "2";
+if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "2";
+
+const os = require("os");
+const cpus = os.cpus();
+if (cpus && cpus.length > 2) {
+  const cappedCpus = cpus.slice(0, 2);
+  os.cpus = () => cappedCpus;
+  if (typeof os.availableParallelism === "function") {
+    os.availableParallelism = () => 2;
+  }
+}
+
 const { createServer } = require("http");
 const { parse } = require("url");
 const fs = require("fs");

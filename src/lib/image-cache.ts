@@ -52,6 +52,7 @@ export async function serveOptimizedBase64Image(
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const sharp = require("sharp");
+      sharp.concurrency(1);
       const pipeline = sharp(inputBuffer).rotate().resize({
         width: maxWidth,
         withoutEnlargement: true,
