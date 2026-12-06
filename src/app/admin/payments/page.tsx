@@ -15,17 +15,6 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
     const { start, end } = getISTDayRange(dateFilter);
     tQuery.date = { gte: start, lte: end };
   }
-  const transactions = await prisma.transaction.findMany({
-    where: tQuery,
-    orderBy: { date: "desc" },
-    include: {
-      appointment: {
-        include: { customer: true, child: true, specialist: true }
-      }
-    }
-  });
-
-  // 2. Fetch Appointments for the table
   let aQuery: any = { status: { in: ["CONFIRMED", "COMPLETED", "PENDING"] } };
   if (filter === "pending") {
     aQuery.paymentStatus = { in: ["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID"] };
@@ -34,29 +23,48 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
     const { start, end } = getISTDayRange(dateFilter);
     aQuery.date = { gte: start, lte: end };
   }
-  const appointments = await prisma.appointment.findMany({
-    where: aQuery,
-    orderBy: { date: "desc" },
-    include: {
-      customer: true,
-      child: true,
-      specialist: true,
-      transactions: true
-    },
-  });
 
-  // 3. Fetch all active appointments for manual payment selector
-  const allAppointments = await prisma.appointment.findMany({
-    where: { status: { not: "CANCELLED" } },
-    orderBy: { date: "desc" },
-    take: 150,
-    include: {
-      customer: true,
-      child: true,
-      specialist: true,
-      transactions: true
-    }
-  });
+  const specialistLiteSelect = {
+    id: true,
+    name: true,
+    designation: true,
+    category: true,
+    consultationFee: true,
+    advanceAmount: true,
+  };
+
+  const [transactions, appointments, allAppointments] = await Promise.all([
+    prisma.transaction.findMany({
+      where: tQuery,
+      orderBy: { date: "desc" },
+      include: {
+        appointment: {
+          include: { customer: true, child: true, specialist: { select: specialistLiteSelect } }
+        }
+      }
+    }),
+    prisma.appointment.findMany({
+      where: aQuery,
+      orderBy: { date: "desc" },
+      include: {
+        customer: true,
+        child: true,
+        specialist: { select: specialistLiteSelect },
+        transactions: true
+      },
+    }),
+    prisma.appointment.findMany({
+      where: { status: { not: "CANCELLED" } },
+      orderBy: { date: "desc" },
+      take: 150,
+      include: {
+        customer: true,
+        child: true,
+        specialist: { select: specialistLiteSelect },
+        transactions: true
+      }
+    }),
+  ]);
 
   return (
     <PaymentsClient 

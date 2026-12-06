@@ -47,41 +47,35 @@ export async function getAvailableSlots(specialistId: string, dateString: string
     }
   }
 
-  // 3. Get existing appointments and locked slots
-  const appointments = await prisma.appointment.findMany({
-    where: {
-      specialistId,
-      date: {
-        gte: startOfDay(date),
-        lt: addMinutes(startOfDay(date), 24 * 60),
-      },
-      status: { in: ["CONFIRMED", "COMPLETED"] }
-    }
-  });
+  // 3. Get existing appointments, locked slots, and active holds in parallel
+  const dayStart = startOfDay(date);
+  const dayEnd = addMinutes(dayStart, 24 * 60);
 
-  const lockedSlots = await prisma.lockedSlot.findMany({
-    where: {
-      specialistId,
-      date: {
-        gte: startOfDay(date),
-        lt: addMinutes(startOfDay(date), 24 * 60),
-      }
-    }
-  });
-
-  // Active holds
-  const activeHolds = await prisma.slotHold.findMany({
-    where: {
-      specialistId,
-      date: {
-        gte: startOfDay(date),
-        lt: addMinutes(startOfDay(date), 24 * 60),
+  const [appointments, lockedSlots, activeHolds] = await Promise.all([
+    prisma.appointment.findMany({
+      where: {
+        specialistId,
+        date: { gte: dayStart, lt: dayEnd },
+        status: { in: ["CONFIRMED", "COMPLETED"] }
       },
-      expiresAt: {
-        gt: new Date()
-      }
-    }
-  });
+      select: { startTime: true }
+    }),
+    prisma.lockedSlot.findMany({
+      where: {
+        specialistId,
+        date: { gte: dayStart, lt: dayEnd }
+      },
+      select: { startTime: true, endTime: true }
+    }),
+    prisma.slotHold.findMany({
+      where: {
+        specialistId,
+        date: { gte: dayStart, lt: dayEnd },
+        expiresAt: { gt: new Date() }
+      },
+      select: { startTime: true }
+    })
+  ]);
 
   // Filter available
   return allSlots.filter(slot => {

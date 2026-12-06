@@ -14,20 +14,50 @@ import { ManageSubscriptionDialog } from "@/components/admin/ManageSubscriptionD
 export const dynamic = "force-dynamic";
 
 export default async function AdminSpecialists() {
-  const specialistsRaw = await prisma.specialist.findMany({
-    include: { services: true, availability: true, lockedSlots: true },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
-  });
-  
-  // Prevent Base64 strings from bloating the Server Components payload
+  const [specialistsRaw, specialistImageIds, services, feeSettings] = await Promise.all([
+    prisma.specialist.findMany({
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        qualifications: true,
+        experience: true,
+        languages: true,
+        bio: true,
+        category: true,
+        specialization: true,
+        consultationType: true,
+        consultationFee: true,
+        isActive: true,
+        advanceAmount: true,
+        email: true,
+        status: true,
+        userId: true,
+        displayOrder: true,
+        subscriptionStatus: true,
+        subscriptionId: true,
+        subscriptionPlanId: true,
+        nextBillingDate: true,
+        subscriptionFee: true,
+        services: true,
+        availability: true,
+        lockedSlots: true,
+      },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
+    }),
+    prisma.specialist.findMany({
+      where: { imageUrl: { not: null } },
+      select: { id: true }
+    }),
+    prisma.service.findMany({ orderBy: { name: 'asc' } }),
+    prisma.setting.findMany({ where: { key: { startsWith: 'fee_' } } }),
+  ]);
+
+  const hasImageSet = new Set(specialistImageIds.map(s => s.id));
   const specialists = specialistsRaw.map(s => ({
     ...s,
-    imageUrl: s.imageUrl ? `/api/specialists/${s.id}/image` : null
+    imageUrl: hasImageSet.has(s.id) ? `/api/specialists/${s.id}/image` : null
   }));
-  
-  const services = await prisma.service.findMany({ orderBy: { name: 'asc' } });
-
-  const feeSettings = await prisma.setting.findMany({ where: { key: { startsWith: 'fee_' } } });
   const getFee = (cat) => { const s = feeSettings.find(f => f.key === 'fee_' + cat); return s ? parseInt(s.value, 10) : 1500; };
 
   // A tiny inline form to toggle status

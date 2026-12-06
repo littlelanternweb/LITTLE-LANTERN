@@ -26,6 +26,15 @@ export default async function ReportsPage() {
   // we would paginate or use API routes to fetch asynchronously, 
   // but for the scope of this dashboard, loading the active recent window is acceptable.
 
+  const specialistLiteSelect = {
+    id: true,
+    name: true,
+    designation: true,
+    category: true,
+    consultationFee: true,
+    advanceAmount: true,
+  };
+
   const [appointments, transactions, specialists] = await Promise.all([
     prisma.appointment.findMany({
       where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
@@ -33,7 +42,7 @@ export default async function ReportsPage() {
       include: {
         customer: true,
         child: true,
-        specialist: true,
+        specialist: { select: specialistLiteSelect },
       }
     }),
     prisma.transaction.findMany({
@@ -43,13 +52,14 @@ export default async function ReportsPage() {
           include: {
             customer: true,
             child: true,
-            specialist: true,
+            specialist: { select: specialistLiteSelect },
             invoice: true,
           }
         }
       }
     }),
     prisma.specialist.findMany({
+      select: specialistLiteSelect,
       orderBy: { name: 'asc' }
     })
   ]);

@@ -39,7 +39,7 @@ export default async function AdminDashboard() {
       date: { gte: start, lte: end },
       status: { in: ["CONFIRMED", "COMPLETED"] }
     },
-    include: { customer: true, child: true, specialist: true },
+    include: { customer: true, child: true, specialist: { select: { id: true, name: true, designation: true, category: true } } },
     orderBy: { startTime: 'asc' }
   });
 
@@ -49,7 +49,7 @@ export default async function AdminDashboard() {
       date: { gt: end },
       status: { in: ["CONFIRMED", "COMPLETED"] }
     },
-    include: { customer: true, child: true, specialist: true },
+    include: { customer: true, child: true, specialist: { select: { id: true, name: true, designation: true, category: true } } },
     orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
     take: 8
   });
@@ -97,7 +97,8 @@ export default async function AdminDashboard() {
     where: {
       paymentStatus: { in: ["PENDING", "ADVANCE_PAID", "PARTIALLY_PAID"] },
       status: { in: ["CONFIRMED", "COMPLETED"] }
-    }
+    },
+    select: { totalAmount: true, advancePaid: true, balancePaid: true }
   });
   
   const pendingPaymentsCount = pendingPaymentsAppointments.length;

@@ -63,7 +63,9 @@ export default async function AdminAppointments(props: { searchParams: Promise<{
     include: {
       customer: true,
       child: true,
-      specialist: true,
+      specialist: {
+        select: { id: true, name: true, designation: true, category: true, consultationFee: true, advanceAmount: true }
+      },
       payment: true
     },
     orderBy: { date: 'desc' }
