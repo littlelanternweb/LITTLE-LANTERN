@@ -282,3 +282,46 @@ model Poster {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+model Program {
+  id           String           @id @default(cuid())
+  title        String
+  slug         String           @unique
+  category     String           @default("Workshop")
+  description  String
+  highlights   String?
+  ageGroup     String?
+  mode         String           @default("In-Person")
+  venue        String           @default("My Lantern Centre, Wandoor")
+  startDate    DateTime
+  endDate      DateTime?
+  scheduleText String?
+  fee          Float            @default(0)
+  totalSeats   Int              @default(30)
+  imageUrl     String?
+  isActive     Boolean          @default(true)
+  displayOrder Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  bookings     ProgramBooking[]
+}
+
+model ProgramBooking {
+  id                String   @id @default(cuid())
+  programId         String
+  participantName   String
+  parentName        String?
+  email             String
+  phone             String
+  age               Int?
+  seatsBooked       Int      @default(1)
+  notes             String?
+  amount            Float    @default(0)
+  paymentStatus     String   @default("PENDING")
+  status            String   @default("CONFIRMED")
+  razorpayOrderId   String?  @unique
+  razorpayPaymentId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  program           Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+}

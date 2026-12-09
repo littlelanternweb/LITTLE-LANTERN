@@ -474,5 +474,41 @@ export const emailTemplates = {
     `;
 
     return sendEmail(to, subject, premiumWrapper(content), isPastDue ? "SUBSCRIPTION_PAST_DUE" : "SUBSCRIPTION_RENEWAL");
+  },
+
+  // 16. Program Booking Confirmation
+  programBookingConfirmation: async (
+    to: string,
+    contactName: string,
+    participantName: string,
+    programTitle: string,
+    dateStr: string,
+    venue: string,
+    seatsBooked: number,
+    amount: number,
+    bookingId: string
+  ) => {
+    if (!(await isEmailEnabled("email_booking_confirmation"))) return { success: true, disabled: true };
+
+    const subject = `Program Registration Confirmed: ${programTitle} — My Lantern`;
+    const content = `
+      <h2 class="title">Registration Confirmed</h2>
+      <p>Hello ${contactName},</p>
+      <p>Your registration for <strong>${programTitle}</strong> at My Lantern has been confirmed.</p>
+
+      <div class="box">
+        <div class="box-row"><div class="box-label">Program</div><div class="box-value">${programTitle}</div></div>
+        <div class="box-row"><div class="box-label">Participant</div><div class="box-value">${participantName}</div></div>
+        <div class="box-row"><div class="box-label">Date</div><div class="box-value">${dateStr}</div></div>
+        <div class="box-row"><div class="box-label">Venue</div><div class="box-value">${venue}</div></div>
+        <div class="box-row"><div class="box-label">Seats</div><div class="box-value">${seatsBooked}</div></div>
+        <div class="box-row"><div class="box-label">Amount Paid</div><div class="box-value">${amount === 0 ? "Free" : `₹${amount}`}</div></div>
+        <div class="box-row"><div class="box-label">Booking ID</div><div class="box-value">${bookingId}</div></div>
+      </div>
+
+      <p>We look forward to welcoming you. For any assistance, contact us on +91 90617 57373.</p>
+    `;
+
+    return sendEmail(to, subject, premiumWrapper(content), "PROGRAM_BOOKING_CONFIRMATION", bookingId);
   }
 };

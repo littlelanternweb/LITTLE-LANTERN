@@ -78,7 +78,19 @@ export function Navbar() {
             </Link>
           ))}
         </div>
-        <div className="hidden lg:flex lg:flex-1 lg:justify-end items-center">
+        <div className="hidden lg:flex lg:flex-1 lg:justify-end items-center gap-2.5">
+          <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
+            <Button
+              asChild
+              variant="outline"
+              className={cn(
+                "rounded-md h-9 px-4 text-sm font-medium border-primary/40 text-primary hover:bg-primary/10 hover:text-primary transition-colors",
+                pathname?.startsWith("/programs") && "bg-primary/10 border-primary"
+              )}
+            >
+              <Link href="/programs">Programs</Link>
+            </Button>
+          </motion.div>
           <motion.div whileHover={{ y: -1, boxShadow: "0 4px 12px rgba(0,166,147,0.2)" }} whileTap={{ scale: 0.97 }}>
             <Button asChild variant="default" className="bg-primary hover:bg-primary/95 text-white rounded-md h-9 px-5 text-sm font-medium shadow-[0_2px_8px_rgba(0,166,147,0.15)] transition-colors">
               <Link href="/specialists">Book Consultation</Link>
@@ -135,7 +147,15 @@ export function Navbar() {
                       </Link>
                     ))}
                   </div>
-                  <div className="py-6">
+                  <div className="py-6 space-y-3">
+                    <motion.a
+                      href="/programs"
+                      onClick={() => setMobileMenuOpen(false)}
+                      whileTap={{ scale: 0.97 }}
+                      className="block w-full rounded-md px-3 py-3.5 text-center text-base font-medium text-primary border border-primary/40 bg-primary/5 hover:bg-primary/10 transition-all"
+                    >
+                      Programs
+                    </motion.a>
                     <motion.a
                       href="/specialists"
                       onClick={() => setMobileMenuOpen(false)}

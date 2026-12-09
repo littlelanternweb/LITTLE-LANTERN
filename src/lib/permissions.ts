@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   ADMIN_USERS_MANAGE: "admin_users.manage",
   SETTINGS_MANAGE: "settings.manage",
   ACTIVITY_LOGS_VIEW: "activity_logs.view",
+  PROGRAMS_VIEW: "programs.view",
+  PROGRAMS_MANAGE: "programs.manage",
 };
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
@@ -42,6 +44,8 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.AVAILABILITY_MANAGE,
     PERMISSIONS.CUSTOMERS_VIEW,
     PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.PROGRAMS_VIEW,
+    PERMISSIONS.PROGRAMS_MANAGE,
   ],
   
   [ROLES.RECEPTIONIST]: [
@@ -49,6 +53,8 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.APPOINTMENTS_VIEW,
     PERMISSIONS.APPOINTMENTS_MANAGE,
     PERMISSIONS.CUSTOMERS_VIEW,
+    PERMISSIONS.PROGRAMS_VIEW,
+    PERMISSIONS.PROGRAMS_MANAGE,
   ],
   
   [ROLES.HR]: [
