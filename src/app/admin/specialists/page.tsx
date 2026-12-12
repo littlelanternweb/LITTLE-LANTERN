@@ -31,6 +31,7 @@ export default async function AdminSpecialists() {
         consultationFee: true,
         isActive: true,
         advanceAmount: true,
+        payoutAmount: true,
         email: true,
         status: true,
         userId: true,
@@ -120,7 +121,14 @@ export default async function AdminSpecialists() {
                   )}
                 </div>
                 <div className="mt-2 text-sm text-slate-500">
-                  <p><strong>Fee:</strong> ₹{specialist.consultationFee} ({specialist.consultationType})</p>
+                  <p>
+                    <strong>Fee:</strong> ₹{specialist.consultationFee} ({specialist.consultationType})
+                    {specialist.payoutAmount > 0 && (
+                      <span className="ml-2 text-emerald-700 font-medium">
+                        • Specialist Payout: ₹{specialist.payoutAmount}
+                      </span>
+                    )}
+                  </p>
                   <div className="flex gap-1 mt-1 flex-wrap">
                     {specialist.services.map(s => (
                       <span key={s.id} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">

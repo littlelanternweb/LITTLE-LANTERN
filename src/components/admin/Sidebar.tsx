@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles } from "lucide-react";
+import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles, Calculator } from "lucide-react";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -24,6 +24,7 @@ export function AdminSidebar({ session }: { session: any }) {
     { name: "Job Openings", href: "/admin/openings", icon: Briefcase, permission: PERMISSIONS.APPLICATIONS_VIEW },
     { name: "Applications", href: "/admin/jobs", icon: Users, permission: PERMISSIONS.APPLICATIONS_VIEW },
     { name: "Reports", href: "/admin/reports", icon: BarChart, permission: PERMISSIONS.REPORTS_VIEW },
+    { name: "Accounting", href: "/admin/accounting", icon: Calculator, permission: PERMISSIONS.DASHBOARD_VIEW, superAdminOnly: true },
     { name: "Users", href: "/admin/users", icon: Users, permission: PERMISSIONS.ADMIN_USERS_MANAGE },
     { name: "System Settings", href: "/admin/settings/email", icon: Settings, permission: PERMISSIONS.SETTINGS_MANAGE },
     { name: "Subscription Fees", href: "/admin/settings/fees", icon: CreditCard, permission: PERMISSIONS.SETTINGS_MANAGE },
@@ -47,6 +48,7 @@ export function AdminSidebar({ session }: { session: any }) {
         <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Main Menu</p>
         {links.map((link) => {
           if (!hasPermission(role, link.permission)) return null;
+          if ((link as any).superAdminOnly && role !== "SUPER_ADMIN") return null;
           const isActive = pathname === link.href || (pathname.startsWith(link.href) && link.href !== "/admin");
           const Icon = link.icon;
           

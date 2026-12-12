@@ -184,7 +184,7 @@ export function AppointmentActions({ appointment, permissions }: { appointment: 
                 <h4 className="font-semibold text-slate-900 text-sm mb-3">Customer (Parent)</h4>
                 <div className="space-y-2 text-sm text-slate-600">
                   <p><strong>Name:</strong> {appointment.customer.name}</p>
-                  <p><strong>Email:</strong> {appointment.customer.email}</p>
+                  <p><strong>Email:</strong> {appointment.customer.email || "Not provided"}</p>
                   <p><strong>Phone:</strong> {appointment.customer.phone}</p>
                   <p><strong>Relationship:</strong> {appointment.child.relationship}</p>
                 </div>

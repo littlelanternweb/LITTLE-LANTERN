@@ -163,7 +163,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     <td className="px-6 py-4 font-medium text-slate-900">{customer.name}</td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2 text-slate-600 mb-1">
-                        <Mail className="w-3 h-3" /> {customer.email}
+                        <Mail className="w-3 h-3" /> {customer.email || <span className="text-slate-400 italic text-xs">No email</span>}
                       </div>
                       <div className="flex items-center gap-2 text-slate-500 text-xs">
                         <Phone className="w-3 h-3" /> {customer.phone}
@@ -225,8 +225,8 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     <input required type="text" value={cForm.phone} onChange={e => setCForm({...cForm, phone: e.target.value})} className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]" />
                   </div>
                   <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1 text-slate-700">Email</label>
-                    <input required type="email" value={cForm.email} onChange={e => setCForm({...cForm, email: e.target.value})} className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]" />
+                    <label className="block text-sm font-medium mb-1 text-slate-700">Email (Optional)</label>
+                    <input type="email" placeholder="Optional email address" value={cForm.email} onChange={e => setCForm({...cForm, email: e.target.value})} className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]" />
                   </div>
                 </div>
               </div>

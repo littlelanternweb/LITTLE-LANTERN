@@ -81,7 +81,7 @@ export function CustomerDetailClient({ customer }: { customer: any }) {
             <CardContent className="p-4 space-y-3">
               <div><p className="text-sm text-slate-500">Name</p><p className="font-medium">{customer.name}</p></div>
               <div><p className="text-sm text-slate-500">Phone</p><p className="font-medium">{customer.phone}</p></div>
-              <div><p className="text-sm text-slate-500">Email</p><p className="font-medium">{customer.email}</p></div>
+              <div><p className="text-sm text-slate-500">Email</p><p className="font-medium">{customer.email || <span className="text-slate-400 italic">Not provided</span>}</p></div>
               <div><p className="text-sm text-slate-500">Registered</p><p className="font-medium">{format(new Date(customer.createdAt), "dd MMM yyyy")}</p></div>
             </CardContent>
           </Card>

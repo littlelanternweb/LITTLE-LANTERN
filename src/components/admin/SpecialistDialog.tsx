@@ -73,6 +73,7 @@ export function SpecialistDialog({
     services: specialist?.services?.map((s: any) => s.id) || [],
     email: specialist?.email || "",
     advanceAmount: specialist?.advanceAmount || 500,
+    payoutAmount: specialist?.payoutAmount || 0,
     status: specialist?.status || "ACTIVE",
   });
 
@@ -93,6 +94,7 @@ export function SpecialistDialog({
         services: specialist?.services?.map((s: any) => s.id) || [],
         email: specialist?.email || "",
         advanceAmount: specialist?.advanceAmount || 500,
+        payoutAmount: specialist?.payoutAmount || 0,
         status: specialist?.status || "ACTIVE",
       });
     }
@@ -102,7 +104,7 @@ export function SpecialistDialog({
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: ["experience", "consultationFee", "advanceAmount"].includes(name)
+      [name]: ["experience", "consultationFee", "advanceAmount", "payoutAmount"].includes(name)
         ? value === "" ? 0 : Number(value)
         : value,
     }));
@@ -338,6 +340,22 @@ export function SpecialistDialog({
               <Label>Advance Amount (₹)</Label>
               <Input name="advanceAmount" type="number" min="0" value={formData.advanceAmount} onChange={handleChange} required />
             </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+            <Label className="text-emerald-950 font-semibold">Amount Given to Specialist (₹ per Appointment)</Label>
+            <Input
+              name="payoutAmount"
+              type="number"
+              min="0"
+              value={formData.payoutAmount}
+              onChange={handleChange}
+              placeholder="0"
+              className="bg-white"
+            />
+            <p className="text-xs text-emerald-800/80">
+              Payout/share amount given to this specialist per completed/confirmed appointment. Used in Super Admin Accounting to calculate centre net profit.
+            </p>
           </div>
 
           <div className="space-y-2">

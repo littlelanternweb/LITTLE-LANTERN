@@ -16,6 +16,7 @@ export async function createSpecialist(data: any) {
     rest.experience = Number(rest.experience) || 0;
     rest.consultationFee = Number(rest.consultationFee) || 0;
     rest.advanceAmount = Number(rest.advanceAmount) || 0;
+    rest.payoutAmount = Number(rest.payoutAmount) || 0;
     rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
     if (!rest.imageUrl || (typeof rest.imageUrl === "string" && !rest.imageUrl.trim())) {
       rest.imageUrl = null;
@@ -43,6 +44,7 @@ export async function createSpecialist(data: any) {
     invalidateImageCache(`specialist:${specialist.id}`);
     revalidatePath("/");
     revalidatePath("/admin/specialists");
+    revalidatePath("/admin/accounting");
     revalidatePath("/specialists");
     revalidatePath(`/specialists/${specialist.id}`);
     return { success: true, id: specialist.id };
@@ -59,6 +61,7 @@ export async function updateSpecialist(id: string, data: any) {
     if (rest.experience !== undefined) rest.experience = Number(rest.experience) || 0;
     if (rest.consultationFee !== undefined) rest.consultationFee = Number(rest.consultationFee) || 0;
     if (rest.advanceAmount !== undefined) rest.advanceAmount = Number(rest.advanceAmount) || 0;
+    if (rest.payoutAmount !== undefined) rest.payoutAmount = Number(rest.payoutAmount) || 0;
     if (rest.email !== undefined) {
       rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
     }
@@ -87,6 +90,7 @@ export async function updateSpecialist(id: string, data: any) {
     invalidateImageCache(`specialist:${id}`);
     revalidatePath("/");
     revalidatePath("/admin/specialists");
+    revalidatePath("/admin/accounting");
     revalidatePath("/specialists");
     revalidatePath(`/specialists/${id}`);
     return { success: true };
@@ -205,6 +209,7 @@ export async function toggleSpecialistStatus(id: string, currentStatus: boolean)
     invalidateImageCache(`specialist:${id}`);
     revalidatePath("/");
     revalidatePath("/admin/specialists");
+    revalidatePath("/admin/accounting");
     revalidatePath("/specialists");
     revalidatePath(`/specialists/${id}`);
     return { success: true };

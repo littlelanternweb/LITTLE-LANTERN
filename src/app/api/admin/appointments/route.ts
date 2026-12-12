@@ -105,19 +105,21 @@ export async function POST(request: Request) {
       });
     }
 
-    // Send Confirmation Email
-    try {
-      const { emailTemplates } = await import("@/lib/email");
-      const dateStr = appointment.date.toLocaleDateString();
-      await emailTemplates.bookingConfirmation(
-        appointment.customer.email,
-        appointment.customer.name,
-        appointment.specialist.name,
-        dateStr,
-        appointment.startTime
-      );
-    } catch (emailError) {
-      console.error("Failed to send emails:", emailError);
+    // Send Confirmation Email (only if customer provided an email)
+    if (appointment.customer?.email) {
+      try {
+        const { emailTemplates } = await import("@/lib/email");
+        const dateStr = appointment.date.toLocaleDateString();
+        await emailTemplates.bookingConfirmation(
+          appointment.customer.email,
+          appointment.customer.name,
+          appointment.specialist.name,
+          dateStr,
+          appointment.startTime
+        );
+      } catch (emailError) {
+        console.error("Failed to send emails:", emailError);
+      }
     }
 
     return NextResponse.json(appointment);

@@ -5,16 +5,21 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     
+    const normalizedEmail =
+      typeof body.email === "string" && body.email.trim() !== ""
+        ? body.email.trim().toLowerCase()
+        : null;
+
     // Create customer and child
     const customer = await prisma.customer.create({
       data: {
         name: body.parentName,
-        email: body.email,
+        email: normalizedEmail,
         phone: body.phone,
         children: {
           create: {
             name: body.childName,
-            age: parseInt(body.age),
+            age: parseInt(body.age) || 0,
             gender: body.gender,
             relationship: body.relationship,
           }

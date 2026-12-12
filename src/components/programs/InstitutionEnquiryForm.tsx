@@ -148,7 +148,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={institutionName}
             onChange={(e) => setInstitutionName(e.target.value)}
-            placeholder="e.g. St. Mary's Public School"
+            placeholder="Enter institution name"
             required
           />
         </div>
@@ -174,7 +174,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={contactPerson}
             onChange={(e) => setContactPerson(e.target.value)}
-            placeholder="Principal / Coordinator Name"
+            placeholder="Enter contact person name"
             required
           />
         </div>
@@ -183,7 +183,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={designation}
             onChange={(e) => setDesignation(e.target.value)}
-            placeholder="e.g. Principal, Counsellor, HR"
+            placeholder="Enter designation or role"
           />
         </div>
       </div>
@@ -195,7 +195,7 @@ export function InstitutionEnquiryForm({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="info@school.edu"
+            placeholder="Enter email address"
             required
           />
         </div>
@@ -205,7 +205,7 @@ export function InstitutionEnquiryForm({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="10-digit number"
+            placeholder="Enter phone number"
             required
           />
         </div>
@@ -214,7 +214,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="e.g. Wandoor, Malappuram"
+            placeholder="Enter city or location"
           />
         </div>
       </div>
@@ -241,7 +241,7 @@ export function InstitutionEnquiryForm({
             <Input
               value={programTitle}
               onChange={(e) => setProgramTitle(e.target.value)}
-              placeholder="e.g. Teacher Sensitization / Student Mental Health"
+              placeholder="Enter program or custom topic"
             />
           </div>
         </div>
@@ -253,7 +253,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={programTitle}
             onChange={(e) => setProgramTitle(e.target.value)}
-            placeholder="Program name or custom topic"
+            placeholder="Enter program or custom topic"
           />
         </div>
       )}
@@ -266,7 +266,7 @@ export function InstitutionEnquiryForm({
             min={1}
             value={expectedAttendees}
             onChange={(e) => setExpectedAttendees(e.target.value)}
-            placeholder="e.g. 50"
+            placeholder="Enter expected count"
           />
         </div>
         <div className="space-y-1.5">
@@ -274,7 +274,7 @@ export function InstitutionEnquiryForm({
           <Input
             value={preferredDate}
             onChange={(e) => setPreferredDate(e.target.value)}
-            placeholder="e.g. Jan 2027 / Next Month"
+            placeholder="Enter preferred date or month"
           />
         </div>
         <div className="space-y-1.5">
@@ -299,7 +299,7 @@ export function InstitutionEnquiryForm({
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Tell us about student age group, staff audience, preferred schedule, or specific goals..."
+          placeholder="Enter your requirements or notes"
           className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>

@@ -36,6 +36,7 @@ model Specialist {
   isActive         Boolean        @default(true)
   imageUrl         String?
   advanceAmount    Float          @default(500)
+  payoutAmount     Float          @default(0)
   email            String?        @unique
   status           String         @default("ACTIVE")
   userId           String?        @unique
@@ -52,6 +53,7 @@ model Specialist {
   availability     Availability[]
   lockedSlots      LockedSlot[]
   subscriptionLogs SubscriptionLog[]
+  payouts          SpecialistPayout[]
   user             User?          @relation(fields: [userId], references: [id])
   services         Service[]      @relation("SpecialistToService")
 }
@@ -87,7 +89,7 @@ model LockedSlot {
 model Customer {
   id           String         @id @default(cuid())
   name         String
-  email        String         @unique
+  email        String?        @unique
   phone        String
   createdAt    DateTime       @default(now())
   appointments Appointment[]
@@ -345,4 +347,17 @@ model InstitutionEnquiry {
   adminNotes        String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+}
+
+model SpecialistPayout {
+  id           String     @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  amount       Float
+  method       String     @default("CASH") // CASH, UPI, BANK_TRANSFER, OTHER
+  reference    String?
+  notes        String?
+  paidAt       DateTime   @default(now())
+  recordedBy   String?
+  createdAt    DateTime   @default(now())
 }

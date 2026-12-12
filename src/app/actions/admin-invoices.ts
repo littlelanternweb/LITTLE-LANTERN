@@ -78,6 +78,10 @@ export async function sendInvoiceEmail(appointmentId: string) {
     return { error: "Invoice has not been generated yet." };
   }
 
+  if (!appointment.customer?.email) {
+    return { error: "Customer does not have an email address on file." };
+  }
+
   try {
     const { emailTemplates } = await import("@/lib/email");
     

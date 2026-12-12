@@ -78,38 +78,40 @@ export async function POST(req: Request) {
     try {
       const { emailTemplates } = await import("@/lib/email");
       const dateStr = appointment.date.toLocaleDateString();
-      
-      // Appointment Confirmation Email
-      await emailTemplates.bookingConfirmation(
-        appointment.customer.email,
-        appointment.customer.name,
-        appointment.specialist.name,
-        dateStr,
-        appointment.startTime,
-        appointment.id
-      );
-      
-      // Payment Confirmation Email
-      const isPartial = appointment.paymentStatus !== "FULLY_PAID";
-      await emailTemplates.paymentConfirmed(
-        appointment.customer.email,
-        appointment.customer.name,
-        appointment.child.name,
-        appointment.specialist.name,
-        dateStr,
-        appointment.startTime,
-        "", // Invoice number not required here
-        appointment.id,
-        advanceAmountPaid,
-        appointment.totalAmount,
-        advanceAmountPaid,
-        appointment.totalAmount - advanceAmountPaid,
-        appointment.paymentStatus,
-        isPartial,
-        undefined,
-        transaction.id
-      );
-      
+
+      if (appointment.customer?.email) {
+        // Appointment Confirmation Email
+        await emailTemplates.bookingConfirmation(
+          appointment.customer.email,
+          appointment.customer.name,
+          appointment.specialist.name,
+          dateStr,
+          appointment.startTime,
+          appointment.id
+        );
+
+        // Payment Confirmation Email
+        const isPartial = appointment.paymentStatus !== "FULLY_PAID";
+        await emailTemplates.paymentConfirmed(
+          appointment.customer.email,
+          appointment.customer.name,
+          appointment.child.name,
+          appointment.specialist.name,
+          dateStr,
+          appointment.startTime,
+          "", // Invoice number not required here
+          appointment.id,
+          advanceAmountPaid,
+          appointment.totalAmount,
+          advanceAmountPaid,
+          appointment.totalAmount - advanceAmountPaid,
+          appointment.paymentStatus,
+          isPartial,
+          undefined,
+          transaction.id
+        );
+      }
+
       // Also notify Admin
       await emailTemplates.adminNotification(
         "New Appointment Booked",

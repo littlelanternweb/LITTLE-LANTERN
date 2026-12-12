@@ -56,6 +56,8 @@ export async function GET() {
       const exactTime = new Date(appt.date);
       exactTime.setHours(hours, minutes, 0, 0);
 
+      if (!appt.customer?.email) continue;
+
       // --- APPOINTMENT REMINDERS ---
       if (is24hEnabled && exactTime >= start24h && exactTime <= end24h) {
         const existingLog = await prisma.emailLog.findFirst({

@@ -36,18 +36,20 @@ export async function cancelAppointment(appointmentId: string, reason: string) {
       include: { customer: true, specialist: true }
     });
 
-    try {
-      const { emailTemplates } = await import("@/lib/email");
-      await emailTemplates.appointmentCancelled(
-        apt.customer.email,
-        apt.customer.name,
-        apt.specialist.name,
-        apt.date.toLocaleDateString(),
-        apt.startTime,
-        apt.id
-      );
-    } catch (e) {
-      console.error("Failed to send cancel email:", e);
+    if (apt.customer?.email) {
+      try {
+        const { emailTemplates } = await import("@/lib/email");
+        await emailTemplates.appointmentCancelled(
+          apt.customer.email,
+          apt.customer.name,
+          apt.specialist.name,
+          apt.date.toLocaleDateString(),
+          apt.startTime,
+          apt.id
+        );
+      } catch (e) {
+        console.error("Failed to send cancel email:", e);
+      }
     }
 
     await logActivity("APPOINTMENT_CANCELLED", appointmentId, `Reason: ${reason}`);
@@ -126,20 +128,22 @@ export async function rescheduleAppointment(appointmentId: string, newDate: stri
       }
     });
 
-    try {
-      const { emailTemplates } = await import("@/lib/email");
-      await emailTemplates.appointmentRescheduled(
-        apt.customer.email,
-        apt.customer.name,
-        apt.specialist.name,
-        oldDateStr,
-        oldTimeStr,
-        updatedApt.date.toLocaleDateString(),
-        updatedApt.startTime,
-        apt.id
-      );
-    } catch (e) {
-      console.error("Failed to send reschedule email:", e);
+    if (apt.customer?.email) {
+      try {
+        const { emailTemplates } = await import("@/lib/email");
+        await emailTemplates.appointmentRescheduled(
+          apt.customer.email,
+          apt.customer.name,
+          apt.specialist.name,
+          oldDateStr,
+          oldTimeStr,
+          updatedApt.date.toLocaleDateString(),
+          updatedApt.startTime,
+          apt.id
+        );
+      } catch (e) {
+        console.error("Failed to send reschedule email:", e);
+      }
     }
 
     await logActivity("APPOINTMENT_RESCHEDULED", appointmentId, `Rescheduled to ${newDate} at ${newStartTime}`);
@@ -188,29 +192,31 @@ export async function markBalanceReceived(appointmentId: string, amount: number,
     await logActivity("BALANCE_RECEIVED", appointmentId, `Amount: ${amount}, Method: ${method}`);
 
     // Send Payment Confirmation Email
-    try {
-      const { emailTemplates } = await import("@/lib/email");
-      const dateStr = updatedApt.date.toLocaleDateString();
-      await emailTemplates.paymentConfirmed(
-        updatedApt.customer.email,
-        updatedApt.customer.name,
-        updatedApt.child.name,
-        updatedApt.specialist.name,
-        dateStr,
-        updatedApt.startTime,
-        "", // Invoice number not required here
-        updatedApt.id,
-        amount,
-        updatedApt.totalAmount,
-        updatedApt.advancePaid + updatedApt.balancePaid,
-        updatedApt.totalAmount - (updatedApt.advancePaid + updatedApt.balancePaid),
-        updatedApt.paymentStatus,
-        !isFullyPaid,
-        undefined,
-        transaction.id
-      );
-    } catch (e) {
-      console.error("Failed to send offline payment email:", e);
+    if (updatedApt.customer?.email) {
+      try {
+        const { emailTemplates } = await import("@/lib/email");
+        const dateStr = updatedApt.date.toLocaleDateString();
+        await emailTemplates.paymentConfirmed(
+          updatedApt.customer.email,
+          updatedApt.customer.name,
+          updatedApt.child.name,
+          updatedApt.specialist.name,
+          dateStr,
+          updatedApt.startTime,
+          "", // Invoice number not required here
+          updatedApt.id,
+          amount,
+          updatedApt.totalAmount,
+          updatedApt.advancePaid + updatedApt.balancePaid,
+          updatedApt.totalAmount - (updatedApt.advancePaid + updatedApt.balancePaid),
+          updatedApt.paymentStatus,
+          !isFullyPaid,
+          undefined,
+          transaction.id
+        );
+      } catch (e) {
+        console.error("Failed to send offline payment email:", e);
+      }
     }
 
     revalidatePath(`/admin/appointments/${appointmentId}`);

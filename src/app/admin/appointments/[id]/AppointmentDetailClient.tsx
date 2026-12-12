@@ -305,7 +305,7 @@ My Lantern — Child & Family Consultation Centre
               <div>
                 <p className="text-slate-500">Parent / Guardian</p>
                 <p className="font-semibold text-slate-900">{appointment.customer.name}</p>
-                <p className="text-xs text-slate-500">{appointment.customer.email}</p>
+                <p className="text-xs text-slate-500">{appointment.customer.email || "No email provided"}</p>
                 <p className="text-xs text-slate-500">{appointment.customer.phone}</p>
               </div>
               <div>
