@@ -325,3 +325,24 @@ model ProgramBooking {
   updatedAt         DateTime @updatedAt
   program           Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
 }
+
+model InstitutionEnquiry {
+  id                String   @id @default(cuid())
+  institutionName   String
+  institutionType   String   @default("School")
+  contactPerson     String
+  designation       String?
+  email             String
+  phone             String
+  city              String?
+  programId         String?
+  programTitle      String?
+  expectedAttendees Int?
+  preferredDate     String?
+  preferredMode     String   @default("In-Person")
+  message           String?
+  status            String   @default("NEW")
+  adminNotes        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}

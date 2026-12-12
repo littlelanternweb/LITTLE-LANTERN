@@ -33,6 +33,14 @@ export default async function ProgramsPage() {
           <p className="mt-3 text-base text-slate-600 leading-relaxed">
             Join structured workshops, skill-building camps, and parent sessions led by our psychologists, special educators, and therapists.
           </p>
+          <div className="mt-5">
+            <a
+              href="#institution-enquiry"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+            >
+              Representing a School or Institution? Submit a Group Program Enquiry ↓
+            </a>
+          </div>
         </div>
 
         <ProgramsClient initialPrograms={programs} />

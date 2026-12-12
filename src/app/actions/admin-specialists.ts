@@ -12,8 +12,14 @@ export async function createSpecialist(data: any) {
   try {
     const { services, ...rest } = data;
     
-    // Ensure advanceAmount is float
-    if (rest.advanceAmount) rest.advanceAmount = parseFloat(rest.advanceAmount);
+    // Ensure numeric and optional fields are cleanly normalized
+    rest.experience = Number(rest.experience) || 0;
+    rest.consultationFee = Number(rest.consultationFee) || 0;
+    rest.advanceAmount = Number(rest.advanceAmount) || 0;
+    rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
+    if (!rest.imageUrl || (typeof rest.imageUrl === "string" && !rest.imageUrl.trim())) {
+      rest.imageUrl = null;
+    }
     if (!rest.designation || !rest.designation.trim()) {
       rest.designation = "Clinical Director";
     }
@@ -21,7 +27,6 @@ export async function createSpecialist(data: any) {
     const specialist = await prisma.specialist.create({
       data: {
         ...rest,
-        // Assuming services is an array of service IDs
         ...(services && services.length > 0 && {
           services: {
             connect: services.map((id: string) => ({ id }))
@@ -35,13 +40,14 @@ export async function createSpecialist(data: any) {
       await setupFacultyUser(specialist);
     }
 
-    invalidateImageCache(`specialist:${id}`);
+    invalidateImageCache(`specialist:${specialist.id}`);
     revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
-    revalidatePath(`/specialists/${id}`);
-    return { success: true };
+    revalidatePath(`/specialists/${specialist.id}`);
+    return { success: true, id: specialist.id };
   } catch (error: any) {
+    console.error("[SPECIALIST_CREATE]", error);
     return { error: error.message || "Failed to create specialist" };
   }
 }
@@ -50,7 +56,12 @@ export async function updateSpecialist(id: string, data: any) {
   try {
     const { services, ...rest } = data;
     
-    if (rest.advanceAmount) rest.advanceAmount = parseFloat(rest.advanceAmount);
+    if (rest.experience !== undefined) rest.experience = Number(rest.experience) || 0;
+    if (rest.consultationFee !== undefined) rest.consultationFee = Number(rest.consultationFee) || 0;
+    if (rest.advanceAmount !== undefined) rest.advanceAmount = Number(rest.advanceAmount) || 0;
+    if (rest.email !== undefined) {
+      rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
+    }
     if (!rest.designation || !rest.designation.trim()) {
       rest.designation = "Clinical Director";
     }
@@ -80,6 +91,7 @@ export async function updateSpecialist(id: string, data: any) {
     revalidatePath(`/specialists/${id}`);
     return { success: true };
   } catch (error: any) {
+    console.error("[SPECIALIST_UPDATE]", error);
     return { error: error.message || "Failed to update specialist" };
   }
 }
@@ -232,11 +244,11 @@ export async function addLockedSlot(data: { specialistId: string, date: string, 
         reason: data.reason || null
       }
     });
-    invalidateImageCache(`specialist:${id}`);
+    invalidateImageCache(`specialist:${data.specialistId}`);
     revalidatePath("/");
     revalidatePath("/admin/specialists");
     revalidatePath("/specialists");
-    revalidatePath(`/specialists/${id}`);
+    revalidatePath(`/specialists/${data.specialistId}`);
     return { success: true };
   } catch (e: any) {
     return { error: "Failed to lock slot" };
@@ -245,12 +257,9 @@ export async function addLockedSlot(data: { specialistId: string, date: string, 
 
 export async function removeLockedSlot(id: string) {
   try {
-    await prisma.lockedSlot.delete({ where: { id } });
-    invalidateImageCache(`specialist:${id}`);
-    revalidatePath("/");
+    const slot = await prisma.lockedSlot.delete({ where: { id }, select: { specialistId: true } });
     revalidatePath("/admin/specialists");
-    revalidatePath("/specialists");
-    revalidatePath(`/specialists/${id}`);
+    revalidatePath(`/specialists/${slot.specialistId}`);
     return { success: true };
   } catch (e: any) {
     return { error: "Failed to remove locked slot" };

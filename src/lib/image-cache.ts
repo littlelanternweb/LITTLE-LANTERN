@@ -83,7 +83,7 @@ export async function serveOptimizedBase64Image(
       status: 304,
       headers: {
         ETag: entry.etag,
-        "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000",
+        "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
         Vary: "Accept",
       },
     });
@@ -94,7 +94,7 @@ export async function serveOptimizedBase64Image(
       "Content-Type": entry.contentType,
       "Content-Length": String(entry.buffer.length),
       ETag: entry.etag,
-      "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000",
+      "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
       Vary: "Accept",
     },
   });

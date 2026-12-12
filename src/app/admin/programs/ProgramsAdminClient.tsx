@@ -22,6 +22,7 @@ import {
   Loader2,
   Calendar,
   Upload,
+  Building2,
 } from "lucide-react";
 
 const CATEGORIES = ["Workshop", "Camp", "Group Session", "Parent Program", "Child Program", "Training"];
@@ -35,19 +36,24 @@ function toDateInputValue(iso?: string | null) {
 export function ProgramsAdminClient({
   initialPrograms,
   initialBookings,
+  initialEnquiries = [],
 }: {
   initialPrograms: any[];
   initialBookings: any[];
+  initialEnquiries?: any[];
 }) {
   const router = useRouter();
   const [programs, setPrograms] = useState<any[]>(initialPrograms);
   const [bookings, setBookings] = useState<any[]>(initialBookings);
-  const [activeTab, setActiveTab] = useState<"programs" | "bookings">("programs");
+  const [enquiries, setEnquiries] = useState<any[]>(initialEnquiries);
+  const [activeTab, setActiveTab] = useState<"programs" | "bookings" | "enquiries">("programs");
 
-  // Filters for bookings tab
+  // Filters for bookings & enquiries tabs
   const [bookingSearch, setBookingSearch] = useState("");
   const [programFilter, setProgramFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [enquirySearch, setEnquirySearch] = useState("");
+  const [enquiryStatusFilter, setEnquiryStatusFilter] = useState("ALL");
 
   // Add/Edit Program Dialog
   const [programDialogOpen, setProgramDialogOpen] = useState(false);
@@ -375,6 +381,59 @@ export function ProgramsAdminClient({
     }
   };
 
+  const filteredEnquiries = useMemo(() => {
+    return enquiries.filter((eq) => {
+      if (enquiryStatusFilter !== "ALL" && eq.status !== enquiryStatusFilter) return false;
+      if (enquirySearch.trim()) {
+        const q = enquirySearch.toLowerCase();
+        return (
+          eq.institutionName.toLowerCase().includes(q) ||
+          eq.contactPerson.toLowerCase().includes(q) ||
+          eq.email.toLowerCase().includes(q) ||
+          eq.phone.toLowerCase().includes(q) ||
+          (eq.programTitle || "").toLowerCase().includes(q) ||
+          (eq.city || "").toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [enquiries, enquiryStatusFilter, enquirySearch]);
+
+  const newEnquiryCount = useMemo(
+    () => enquiries.filter((eq) => eq.status === "NEW").length,
+    [enquiries]
+  );
+
+  const updateEnquiry = async (id: string, updates: { status?: string; adminNotes?: string }) => {
+    try {
+      const res = await fetch(`/api/admin/program-enquiries/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Update failed");
+      setEnquiries((prev) => prev.map((eq) => (eq.id === id ? data : eq)));
+      toast.success("Enquiry updated");
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update enquiry");
+    }
+  };
+
+  const deleteEnquiry = async (id: string) => {
+    if (!confirm("Delete this institution enquiry?")) return;
+    try {
+      const res = await fetch(`/api/admin/program-enquiries/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Delete failed");
+      setEnquiries((prev) => prev.filter((eq) => eq.id !== id));
+      toast.success("Enquiry deleted");
+      router.refresh();
+    } catch {
+      toast.error("Failed to delete enquiry");
+    }
+  };
+
   const copyShareUrl = (id: string) => {
     const url = `${window.location.origin}/programs/${id}`;
     navigator.clipboard.writeText(url);
@@ -401,7 +460,7 @@ export function ProgramsAdminClient({
       </div>
 
       {/* Summary Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card className="border-slate-100 shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Programs</CardTitle>
@@ -445,10 +504,26 @@ export function ProgramsAdminClient({
             <p className="text-xs text-slate-500 mt-1">Paid online &amp; manual registrations</p>
           </CardContent>
         </Card>
+
+        <Card
+          className="border-slate-100 shadow-sm cursor-pointer hover:border-primary/30 transition-colors"
+          onClick={() => setActiveTab("enquiries")}
+        >
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Institution Enquiries</CardTitle>
+            <Building2 className="w-4 h-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-900">{enquiries.length}</div>
+            <p className="text-xs text-slate-500 mt-1">
+              {newEnquiryCount > 0 ? `${newEnquiryCount} new pending` : "Schools & organizations"}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200">
         <button
           type="button"
           onClick={() => setActiveTab("programs")}
@@ -470,6 +545,22 @@ export function ProgramsAdminClient({
           }`}
         >
           Registrations &amp; Bookings ({bookings.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("enquiries")}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors inline-flex items-center gap-2 ${
+            activeTab === "enquiries"
+              ? "border-primary text-primary"
+              : "border-transparent text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          Institution Enquiries ({enquiries.length})
+          {newEnquiryCount > 0 && (
+            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">
+              {newEnquiryCount} NEW
+            </span>
+          )}
         </button>
       </div>
 
@@ -713,6 +804,148 @@ export function ProgramsAdminClient({
                           onClick={() => deleteBooking(b.id)}
                           className="text-red-500 hover:text-red-700 hover:bg-red-50"
                           title="Delete registration"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* INSTITUTION ENQUIRIES TAB */}
+      {activeTab === "enquiries" && (
+        <div className="space-y-4">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                value={enquirySearch}
+                onChange={(e) => setEnquirySearch(e.target.value)}
+                placeholder="Search institution, contact person, email, phone, program..."
+                className="pl-9"
+              />
+            </div>
+            <select
+              value={enquiryStatusFilter}
+              onChange={(e) => setEnquiryStatusFilter(e.target.value)}
+              className="h-9 rounded-md border border-input bg-white px-3 text-sm"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="NEW">New</option>
+              <option value="CONTACTED">Contacted</option>
+              <option value="PROPOSAL_SENT">Proposal Sent</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    <th className="px-5 py-3.5">Institution</th>
+                    <th className="px-5 py-3.5">Contact Person</th>
+                    <th className="px-5 py-3.5">Program &amp; Details</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5">Admin Notes</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredEnquiries.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                        <Building2 className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                        <p>No institution enquiries received yet.</p>
+                      </td>
+                    </tr>
+                  )}
+                  {filteredEnquiries.map((eq) => (
+                    <tr key={eq.id} className="hover:bg-slate-50/60 align-top">
+                      <td className="px-5 py-4">
+                        <div className="font-semibold text-slate-900">{eq.institutionName}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          <span className="bg-primary/10 text-primary px-2 py-0.5 rounded font-medium">
+                            {eq.institutionType}
+                          </span>
+                          {eq.city ? ` • ${eq.city}` : ""}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-1">
+                          {new Date(eq.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-slate-600 space-y-0.5">
+                        <div className="font-semibold text-slate-900">{eq.contactPerson}</div>
+                        {eq.designation && <div className="text-slate-500">{eq.designation}</div>}
+                        <div>{eq.email}</div>
+                        <div className="font-medium text-slate-800">{eq.phone}</div>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-slate-600 space-y-1 max-w-xs">
+                        <div className="font-semibold text-slate-900">
+                          {eq.programTitle || "Custom Institutional Program"}
+                        </div>
+                        <div>
+                          Mode: <span className="font-medium">{eq.preferredMode}</span>
+                          {eq.expectedAttendees ? ` • ~${eq.expectedAttendees} participants` : ""}
+                        </div>
+                        {eq.preferredDate && <div>Preferred: {eq.preferredDate}</div>}
+                        {eq.message && (
+                          <p className="text-slate-500 italic bg-slate-50 p-2 rounded border border-slate-100 mt-1">
+                            {eq.message}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <select
+                          value={eq.status}
+                          onChange={(e) => updateEnquiry(eq.id, { status: e.target.value })}
+                          className={`text-xs font-semibold rounded-md px-2 py-1 border ${
+                            eq.status === "CONFIRMED"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : eq.status === "NEW"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : eq.status === "CLOSED"
+                              ? "bg-slate-100 text-slate-600 border-slate-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
+                          }`}
+                        >
+                          <option value="NEW">NEW</option>
+                          <option value="CONTACTED">CONTACTED</option>
+                          <option value="PROPOSAL_SENT">PROPOSAL SENT</option>
+                          <option value="CONFIRMED">CONFIRMED</option>
+                          <option value="CLOSED">CLOSED</option>
+                        </select>
+                      </td>
+                      <td className="px-5 py-4">
+                        <Input
+                          defaultValue={eq.adminNotes || ""}
+                          placeholder="Add internal note & press Enter"
+                          className="h-8 text-xs min-w-[160px]"
+                          onBlur={(e) => {
+                            if (e.target.value !== (eq.adminNotes || "")) {
+                              updateEnquiry(eq.id, { adminNotes: e.target.value });
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.currentTarget.blur();
+                            }
+                          }}
+                        />
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteEnquiry(eq.id)}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          title="Delete enquiry"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

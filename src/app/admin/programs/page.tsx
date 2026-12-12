@@ -15,7 +15,7 @@ export default async function AdminProgramsPage() {
     redirect("/admin/login");
   }
 
-  const [programsRaw, imageIds, seatRows, bookingsRaw] = await Promise.all([
+  const [programsRaw, imageIds, seatRows, bookingsRaw, enquiriesRaw] = await Promise.all([
     prisma.program.findMany({
       select: {
         id: true,
@@ -56,6 +56,9 @@ export default async function AdminProgramsPage() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.institutionEnquiry.findMany({
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
 
   const imgSet = new Set(imageIds.map((p) => p.id));
@@ -81,10 +84,17 @@ export default async function AdminProgramsPage() {
     },
   }));
 
+  const initialEnquiries = enquiriesRaw.map((e) => ({
+    ...e,
+    createdAt: e.createdAt.toISOString(),
+    updatedAt: e.updatedAt.toISOString(),
+  }));
+
   return (
     <ProgramsAdminClient
       initialPrograms={initialPrograms}
       initialBookings={initialBookings}
+      initialEnquiries={initialEnquiries}
     />
   );
 }

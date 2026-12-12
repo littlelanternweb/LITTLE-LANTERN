@@ -510,5 +510,33 @@ export const emailTemplates = {
     `;
 
     return sendEmail(to, subject, premiumWrapper(content), "PROGRAM_BOOKING_CONFIRMATION", bookingId);
+  },
+
+  // 17. Institution Program Enquiry Confirmation
+  institutionEnquiryConfirmation: async (
+    to: string,
+    contactPerson: string,
+    institutionName: string,
+    programTitle: string,
+    enquiryId: string
+  ) => {
+    if (!(await isEmailEnabled("email_booking_confirmation"))) return { success: true, disabled: true };
+
+    const subject = `Institution Program Enquiry Received — My Lantern`;
+    const content = `
+      <h2 class="title">Enquiry Received</h2>
+      <p>Hello ${contactPerson},</p>
+      <p>Thank you for reaching out from <strong>${institutionName}</strong> regarding our programs.</p>
+
+      <div class="box">
+        <div class="box-row"><div class="box-label">Institution</div><div class="box-value">${institutionName}</div></div>
+        <div class="box-row"><div class="box-label">Program / Topic</div><div class="box-value">${programTitle || "Custom Institutional Program"}</div></div>
+        <div class="box-row"><div class="box-label">Reference ID</div><div class="box-value">${enquiryId}</div></div>
+      </div>
+
+      <p>Our clinical and training coordination team will contact you shortly to discuss schedule, customization, and group arrangements. For urgent enquiries, call +91 90617 57373.</p>
+    `;
+
+    return sendEmail(to, subject, premiumWrapper(content), "INSTITUTION_ENQUIRY_CONFIRMATION", enquiryId);
   }
 };

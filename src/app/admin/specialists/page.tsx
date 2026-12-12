@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { DeleteSpecialistButton } from "@/components/admin/DeleteSpecialistButton";
 import { SpecialistOrderSelect } from "@/components/admin/SpecialistOrderSelect";
 import { ManageSubscriptionDialog } from "@/components/admin/ManageSubscriptionDialog";
+import { ChangeSpecialistPhotoButton } from "@/components/admin/ChangeSpecialistPhotoButton";
 
 export const dynamic = "force-dynamic";
 
@@ -133,7 +134,8 @@ export default async function AdminSpecialists() {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2 mt-4 md:mt-0">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-2 mt-4 md:mt-0">
+                <ChangeSpecialistPhotoButton specialistId={specialist.id} specialistName={specialist.name} />
                 <SpecialistDialog specialist={specialist} services={services}>
                   <Button variant="outline" size="sm" className="w-full sm:w-auto text-slate-600">
                     <Edit className="w-4 h-4 mr-2" /> Edit Profile

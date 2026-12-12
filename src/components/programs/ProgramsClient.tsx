@@ -2,9 +2,10 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Calendar, Clock, MapPin, Users, Search, ArrowRight, Sparkles } from "lucide-react";
+import { Calendar, Clock, MapPin, Users, Search, ArrowRight, Sparkles, Building2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { InstitutionEnquiryForm } from "./InstitutionEnquiryForm";
 
 export interface PublicProgram {
   id: string;
@@ -227,6 +228,51 @@ export function ProgramsClient({ initialPrograms }: { initialPrograms: PublicPro
           })}
         </div>
       )}
+
+      {/* Institution Program Booking Enquiry Section */}
+      <section id="institution-enquiry" className="mt-16 pt-12 border-t border-slate-200/80">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="grid lg:grid-cols-12">
+            <div className="lg:col-span-5 bg-gradient-to-br from-primary/10 via-emerald-50/70 to-white p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-100">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-semibold uppercase tracking-wider">
+                  <Building2 className="w-3.5 h-3.5" />
+                  For Schools &amp; Institutions
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                  Program Booking Enquiry for Institutions
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Looking to organize a group workshop, teacher sensitization session, remedial learning screening, student counselling camp, or parenting seminar at your school, college, or organization?
+                </p>
+                <ul className="space-y-2.5 text-sm text-slate-700 pt-2">
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    Customized curriculum for students, teachers &amp; parents
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    On-campus, centre-based, or online sessions
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    Led by RCI-approved psychologists &amp; special educators
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-8 pt-6 border-t border-slate-200/60 text-xs text-slate-500">
+                Direct Coordination Desk: <strong className="text-slate-800">+91 90617 57373</strong>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 p-6 sm:p-10">
+              <InstitutionEnquiryForm
+                programs={initialPrograms.map((p) => ({ id: p.id, title: p.title }))}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

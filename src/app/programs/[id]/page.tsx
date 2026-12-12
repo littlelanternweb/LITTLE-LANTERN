@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Calendar, Clock, MapPin, Users, ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
 import { getProgramByIdOrSlug } from "@/lib/programs";
 import { ProgramBookingWidget } from "@/components/programs/ProgramBookingWidget";
+import { ProgramInstitutionEnquiryButton } from "@/components/programs/ProgramInstitutionEnquiryButton";
 
 export const dynamic = "force-dynamic";
 
@@ -158,12 +159,16 @@ export default async function ProgramDetailPage(props: { params: Promise<{ id: s
           </div>
 
           {/* Right Booking Form Column */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
             <ProgramBookingWidget
               programId={program.id}
               title={program.title}
               fee={program.fee}
               availableSeats={program.availableSeats}
+            />
+            <ProgramInstitutionEnquiryButton
+              programId={program.id}
+              programTitle={program.title}
             />
           </div>
         </div>
