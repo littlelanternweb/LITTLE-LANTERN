@@ -270,7 +270,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
               >
                 <div className="h-[200px] relative bg-slate-50 overflow-hidden">
                   {spec.imageUrl ? (
-                    <Image src={spec.imageUrl} alt={spec.name} fill className="object-cover object-top group-hover:scale-105 transition-transform duration-500" />
+                    <Image src={spec.imageUrl} alt={spec.name} fill unoptimized className="object-cover object-top group-hover:scale-105 transition-transform duration-500" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-slate-300 bg-gradient-to-br from-slate-50 to-slate-100">
                       <Users className="w-8 h-8" />

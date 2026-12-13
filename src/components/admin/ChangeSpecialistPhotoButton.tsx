@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { compressImageFile } from "./SpecialistDialog";
+import { compressImageToBlob } from "./SpecialistDialog";
 
 export function ChangeSpecialistPhotoButton({
   specialistId,
@@ -24,18 +24,21 @@ export function ChangeSpecialistPhotoButton({
 
     if (file.size > 15 * 1024 * 1024) {
       toast.error("Image must be less than 15MB");
+      if (inputRef.current) inputRef.current.value = "";
       return;
     }
 
     setUploading(true);
     try {
-      const compressed = await compressImageFile(file);
+      const uploadBlob = await compressImageToBlob(file);
+      const fd = new FormData();
+      fd.append("file", uploadBlob, "photo.jpg");
+
       const res = await fetch(`/api/admin/specialists/${specialistId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl: compressed }),
+        body: fd,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed to update photo");
       toast.success(`Updated photo for ${specialistName}`);
       router.refresh();
@@ -52,7 +55,7 @@ export function ChangeSpecialistPhotoButton({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.jpg,.jpeg,.png,.webp"
         onChange={handleFileChange}
         className="hidden"
       />

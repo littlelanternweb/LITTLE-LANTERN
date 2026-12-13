@@ -34,18 +34,23 @@ export async function serveOptimizedBase64Image(
 ): Promise<NextResponse> {
   const accept = req.headers.get("accept") || "";
   const preferWebp = accept.includes("image/webp");
-  const variantKey = `${cacheKey}:${preferWebp ? "webp" : "orig"}:${maxWidth}`;
+  const contentHash = crypto.createHash("sha1").update(rawDataUrl).digest("hex").slice(0, 10);
+  const variantKey = `${cacheKey}:${contentHash}:${preferWebp ? "webp" : "orig"}:${maxWidth}`;
+  const hasVersionParam = new URL(req.url).searchParams.has("v");
+  const cacheControl = hasVersionParam
+    ? "public, max-age=3600, stale-while-revalidate=86400"
+    : "public, max-age=0, must-revalidate";
 
   let entry = imageCache.get(variantKey);
 
   if (!entry) {
-    const match = rawDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    const match = rawDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);
     if (!match) {
       return new NextResponse(null, { status: 404 });
     }
 
     const originalMime = match[1];
-    const inputBuffer = Buffer.from(match[2], "base64");
+    const inputBuffer = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
     let outputBuffer: Buffer = inputBuffer;
     let outputMime = originalMime;
 
@@ -83,7 +88,7 @@ export async function serveOptimizedBase64Image(
       status: 304,
       headers: {
         ETag: entry.etag,
-        "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
+        "Cache-Control": cacheControl,
         Vary: "Accept",
       },
     });
@@ -94,7 +99,7 @@ export async function serveOptimizedBase64Image(
       "Content-Type": entry.contentType,
       "Content-Length": String(entry.buffer.length),
       ETag: entry.etag,
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
+      "Cache-Control": cacheControl,
       Vary: "Accept",
     },
   });

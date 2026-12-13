@@ -166,7 +166,7 @@ export default async function SpecialistProfilePage(props: { params: Promise<{ i
               <div className="relative h-32 w-32 sm:h-48 sm:w-48 rounded-2xl bg-[#FCFBF9] flex-shrink-0 flex items-center justify-center overflow-hidden border border-[#E7E5E4] shadow-inner">
                 {specialist.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/specialists/${specialist.id}/image`} alt={specialist.name} className="h-full w-full object-cover" />
+                  <img src={specialist.imageUrl} alt={specialist.name} className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-6xl font-display font-medium text-[#D6D3D1]">{specialist.name.charAt(0)}</span>
                 )}

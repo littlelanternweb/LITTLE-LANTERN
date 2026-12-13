@@ -1,6 +1,7 @@
 import { HomeClient } from "@/components/home/HomeClient";
 import { prisma } from "@/lib/db";
 import { Metadata } from "next";
+import { getSpecialistImageVersionMap } from "@/lib/specialist-image";
 
 export const revalidate = 60; // ISR for homepage
 
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   // Fetch active specialists and posters without loading multi-MB Base64 image blobs
-  const [specialistsRaw, specialistImageIds, postersRaw] = await Promise.all([
+  const [specialistsRaw, specialistImageMap, postersRaw] = await Promise.all([
     prisma.specialist.findMany({
       where: { isActive: true },
       select: {
@@ -53,10 +54,7 @@ export default async function Home() {
       },
       orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
     }),
-    prisma.specialist.findMany({
-      where: { isActive: true, imageUrl: { not: null } },
-      select: { id: true },
-    }),
+    getSpecialistImageVersionMap(),
     prisma.poster.findMany({
       where: { isActive: true },
       select: {
@@ -72,10 +70,9 @@ export default async function Home() {
     }),
   ]);
 
-  const hasSpecImage = new Set(specialistImageIds.map((s) => s.id));
   const specialists = specialistsRaw.map((s) => ({
     ...s,
-    imageUrl: hasSpecImage.has(s.id) ? `/api/specialists/${s.id}/image` : null,
+    imageUrl: specialistImageMap.get(s.id) ?? null,
   }));
 
   const posters = postersRaw.map((p) => ({

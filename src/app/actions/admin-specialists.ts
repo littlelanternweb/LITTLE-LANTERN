@@ -2,52 +2,21 @@
 
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { invalidateImageCache } from "@/lib/image-cache";
+import { canManageSpecialists, saveSpecialistData } from "@/lib/specialist-mutation";
 
 export async function createSpecialist(data: any) {
   try {
-    const { services, ...rest } = data;
-    
-    // Ensure numeric and optional fields are cleanly normalized
-    rest.experience = Number(rest.experience) || 0;
-    rest.consultationFee = Number(rest.consultationFee) || 0;
-    rest.advanceAmount = Number(rest.advanceAmount) || 0;
-    rest.payoutAmount = Number(rest.payoutAmount) || 0;
-    rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
-    if (!rest.imageUrl || (typeof rest.imageUrl === "string" && !rest.imageUrl.trim())) {
-      rest.imageUrl = null;
-    }
-    if (!rest.designation || !rest.designation.trim()) {
-      rest.designation = "Clinical Director";
-    }
-    
-    const specialist = await prisma.specialist.create({
-      data: {
-        ...rest,
-        ...(services && services.length > 0 && {
-          services: {
-            connect: services.map((id: string) => ({ id }))
-          }
-        })
-      }
-    });
-
-    // Auto-create faculty user if active and email provided
-    if (specialist.email && specialist.status === "ACTIVE" && !specialist.userId) {
-      await setupFacultyUser(specialist);
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as any)?.role;
+    if (!session || !canManageSpecialists(role, hasPermission, PERMISSIONS.SPECIALISTS_MANAGE)) {
+      return { error: "Unauthorized" };
     }
 
-    invalidateImageCache(`specialist:${specialist.id}`);
-    revalidatePath("/");
-    revalidatePath("/admin/specialists");
-    revalidatePath("/admin/accounting");
-    revalidatePath("/specialists");
-    revalidatePath(`/specialists/${specialist.id}`);
-    return { success: true, id: specialist.id };
+    return await saveSpecialistData(null, data);
   } catch (error: any) {
     console.error("[SPECIALIST_CREATE]", error);
     return { error: error.message || "Failed to create specialist" };
@@ -56,44 +25,13 @@ export async function createSpecialist(data: any) {
 
 export async function updateSpecialist(id: string, data: any) {
   try {
-    const { services, ...rest } = data;
-    
-    if (rest.experience !== undefined) rest.experience = Number(rest.experience) || 0;
-    if (rest.consultationFee !== undefined) rest.consultationFee = Number(rest.consultationFee) || 0;
-    if (rest.advanceAmount !== undefined) rest.advanceAmount = Number(rest.advanceAmount) || 0;
-    if (rest.payoutAmount !== undefined) rest.payoutAmount = Number(rest.payoutAmount) || 0;
-    if (rest.email !== undefined) {
-      rest.email = rest.email && String(rest.email).trim() ? String(rest.email).trim().toLowerCase() : null;
-    }
-    if (!rest.designation || !rest.designation.trim()) {
-      rest.designation = "Clinical Director";
-    }
-    
-    // For simplicity, we just set the new services array (replacing old ones)
-    const specialist = await prisma.specialist.update({
-      where: { id },
-      data: {
-        ...rest,
-        ...(services && {
-          services: {
-            set: services.map((serviceId: string) => ({ id: serviceId }))
-          }
-        })
-      }
-    });
-
-    // Auto-create faculty user if they just became active or email was added
-    if (specialist.email && specialist.status === "ACTIVE" && !specialist.userId) {
-      await setupFacultyUser(specialist);
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as any)?.role;
+    if (!session || !canManageSpecialists(role, hasPermission, PERMISSIONS.SPECIALISTS_MANAGE)) {
+      return { error: "Unauthorized" };
     }
 
-    invalidateImageCache(`specialist:${id}`);
-    revalidatePath("/");
-    revalidatePath("/admin/specialists");
-    revalidatePath("/admin/accounting");
-    revalidatePath("/specialists");
-    revalidatePath(`/specialists/${id}`);
-    return { success: true };
+    return await saveSpecialistData(id, data);
   } catch (error: any) {
     console.error("[SPECIALIST_UPDATE]", error);
     return { error: error.message || "Failed to update specialist" };
@@ -268,46 +206,6 @@ export async function removeLockedSlot(id: string) {
     return { success: true };
   } catch (e: any) {
     return { error: "Failed to remove locked slot" };
-  }
-}
-
-
-async function setupFacultyUser(specialist: any) {
-  try {
-    const existingUser = await prisma.user.findUnique({ where: { email: specialist.email } });
-    
-    let userId;
-    if (existingUser) {
-      userId = existingUser.id;
-      await prisma.specialist.update({ where: { id: specialist.id }, data: { userId } });
-    } else {
-      const tempPassword = crypto.randomBytes(8).toString("hex");
-      const hashedPassword = await bcrypt.hash(tempPassword, 10);
-      
-      const newUser = await prisma.user.create({
-        data: {
-          name: specialist.name,
-          email: specialist.email,
-          password: hashedPassword,
-          role: "FACULTY",
-        }
-      });
-      userId = newUser.id;
-      
-      await prisma.specialist.update({ where: { id: specialist.id }, data: { userId } });
-      
-      const { emailTemplates } = await import("@/lib/email");
-      try {
-        // We assume an email template exists, if not we fall back gracefully
-        if (emailTemplates.facultyWelcome) {
-            await emailTemplates.facultyWelcome(specialist.email, specialist.name, tempPassword);
-        }
-      } catch (e) {
-        console.error("Failed to send faculty welcome email", e);
-      }
-    }
-  } catch (err) {
-    console.error("Faculty user setup error:", err);
   }
 }
 

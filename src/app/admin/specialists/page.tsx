@@ -11,11 +11,12 @@ import { DeleteSpecialistButton } from "@/components/admin/DeleteSpecialistButto
 import { SpecialistOrderSelect } from "@/components/admin/SpecialistOrderSelect";
 import { ManageSubscriptionDialog } from "@/components/admin/ManageSubscriptionDialog";
 import { ChangeSpecialistPhotoButton } from "@/components/admin/ChangeSpecialistPhotoButton";
+import { getSpecialistImageVersionMap } from "@/lib/specialist-image";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSpecialists() {
-  const [specialistsRaw, specialistImageIds, services, feeSettings] = await Promise.all([
+  const [specialistsRaw, imageMap, services, feeSettings] = await Promise.all([
     prisma.specialist.findMany({
       select: {
         id: true,
@@ -47,18 +48,14 @@ export default async function AdminSpecialists() {
       },
       orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
     }),
-    prisma.specialist.findMany({
-      where: { imageUrl: { not: null } },
-      select: { id: true }
-    }),
+    getSpecialistImageVersionMap(),
     prisma.service.findMany({ orderBy: { name: 'asc' } }),
     prisma.setting.findMany({ where: { key: { startsWith: 'fee_' } } }),
   ]);
 
-  const hasImageSet = new Set(specialistImageIds.map(s => s.id));
   const specialists = specialistsRaw.map(s => ({
     ...s,
-    imageUrl: hasImageSet.has(s.id) ? `/api/specialists/${s.id}/image` : null
+    imageUrl: imageMap.get(s.id) ?? null
   }));
   const getFee = (cat) => { const s = feeSettings.find(f => f.key === 'fee_' + cat); return s ? parseInt(s.value, 10) : 1500; };
 

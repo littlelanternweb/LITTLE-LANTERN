@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { getSpecialistImageUrl, getSpecialistImageVersionMap } from "@/lib/specialist-image";
 
 export async function getSpecialists(searchParams?: { service?: string; q?: string; category?: string }) {
   const where: any = { isActive: true };
@@ -106,7 +107,7 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
     }
   }
 
-  const [specialists, imageIds] = await Promise.all([
+  const [specialists, imageMap] = await Promise.all([
     prisma.specialist.findMany({
       where,
       select: {
@@ -134,21 +135,17 @@ export async function getSpecialists(searchParams?: { service?: string; q?: stri
       },
       orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }]
     }),
-    prisma.specialist.findMany({
-      where: { ...where, imageUrl: { not: null } },
-      select: { id: true }
-    }),
+    getSpecialistImageVersionMap(),
   ]);
 
-  const hasImageSet = new Set(imageIds.map((item) => item.id));
   return specialists.map((s) => ({
     ...s,
-    imageUrl: hasImageSet.has(s.id) ? `/api/specialists/${s.id}/image` : null,
+    imageUrl: imageMap.get(s.id) ?? null,
   }));
 }
 
 export async function getSpecialistById(id: string) {
-  const [specialist, imageCount] = await Promise.all([
+  const [specialist, imageUrl] = await Promise.all([
     prisma.specialist.findUnique({
       where: { id, isActive: true },
       select: {
@@ -176,15 +173,13 @@ export async function getSpecialistById(id: string) {
         availability: true,
       }
     }),
-    prisma.specialist.count({
-      where: { id, isActive: true, imageUrl: { not: null } }
-    })
+    getSpecialistImageUrl(id),
   ]);
 
   if (!specialist) return null;
 
   return {
     ...specialist,
-    imageUrl: imageCount > 0 ? `/api/specialists/${specialist.id}/image` : null,
+    imageUrl,
   };
 }

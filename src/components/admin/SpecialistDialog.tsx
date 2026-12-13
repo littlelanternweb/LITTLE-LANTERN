@@ -6,42 +6,76 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { createSpecialist, updateSpecialist } from "@/app/actions/admin-specialists";
 import { toast } from "sonner";
 import { Loader2, Plus, Upload, Trash2 } from "lucide-react";
 
-export async function compressImageFile(file: File, maxDim = 900, quality = 0.85): Promise<string> {
+function canvasToCompressedBlob(file: File, maxDim = 720, quality = 0.82): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let { width, height } = img;
+      if (!width || !height) {
+        resolve(null);
+        return;
+      }
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(null);
+        return;
+      }
+      // White background prevents transparent PNG/WebP cutouts from turning black in JPEG
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+    };
+    img.src = objectUrl;
+  });
+}
+
+export async function compressImageToBlob(file: File): Promise<Blob> {
+  const firstPass = await canvasToCompressedBlob(file, 720, 0.82);
+  if (firstPass && firstPass.size > 0) {
+    if (firstPass.size <= 350 * 1024) return firstPass;
+    const secondPass = await canvasToCompressedBlob(file, 560, 0.72);
+    if (secondPass && secondPass.size > 0) return secondPass;
+    return firstPass;
+  }
+  return file;
+}
+
+export async function compressImageFile(file: File, maxDim = 720, quality = 0.82): Promise<string> {
+  const blob = (await canvasToCompressedBlob(file, maxDim, quality)) || file;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.onload = () => {
-      const img = new window.Image();
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve(reader.result as string);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.src = reader.result as string;
+      const result = reader.result as string;
+      if (!result || !result.startsWith("data:image/")) {
+        reject(new Error("Invalid image file"));
+        return;
+      }
+      resolve(result);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
 }
 
@@ -57,6 +91,9 @@ export function SpecialistDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selectedBlob, setSelectedBlob] = useState<Blob | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string>("");
 
   const [formData, setFormData] = useState({
     name: specialist?.name || "",
@@ -79,6 +116,12 @@ export function SpecialistDialog({
 
   useEffect(() => {
     if (open) {
+      setSelectedBlob(null);
+      setRemovePhoto(false);
+      setLocalPreviewUrl((prev) => {
+        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return "";
+      });
       setFormData({
         name: specialist?.name || "",
         category: specialist?.category || "Clinical Psychologist",
@@ -100,6 +143,14 @@ export function SpecialistDialog({
     }
   }, [open, specialist]);
 
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+    };
+  }, [localPreviewUrl]);
+
   const handleChange = (e: any) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -120,47 +171,85 @@ export function SpecialistDialog({
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) {
       toast.error("Image must be less than 15MB");
+      input.value = "";
       return;
     }
     try {
-      const compressed = await compressImageFile(file);
-      setFormData((prev) => ({ ...prev, imageUrl: compressed }));
-      toast.success("Photo ready");
+      const compressedBlob = await compressImageToBlob(file);
+      const preview = URL.createObjectURL(compressedBlob);
+      setLocalPreviewUrl((prev) => {
+        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return preview;
+      });
+      setSelectedBlob(compressedBlob);
+      setRemovePhoto(false);
+      toast.success("Photo ready to save");
     } catch {
       toast.error("Failed to process selected image");
+    } finally {
+      input.value = "";
     }
+  };
+
+  const handleRemovePhoto = () => {
+    setSelectedBlob(null);
+    setRemovePhoto(true);
+    setLocalPreviewUrl((prev) => {
+      if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return "";
+    });
+    setFormData((prev) => ({ ...prev, imageUrl: "" }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    const payload: any = { ...formData };
-    if (payload.imageUrl && payload.imageUrl.startsWith("/api/specialists/")) {
-      delete payload.imageUrl;
-    }
+    try {
+      const payload: any = { ...formData };
+      if (payload.imageUrl && payload.imageUrl.startsWith("/api/specialists/")) {
+        delete payload.imageUrl;
+      }
+      if (removePhoto) {
+        payload.removePhoto = true;
+        payload.imageUrl = null;
+      }
 
-    let res;
-    if (specialist?.id) {
-      res = await updateSpecialist(specialist.id, payload);
-    } else {
-      res = await createSpecialist(payload);
-    }
+      const fd = new FormData();
+      fd.append("payload", JSON.stringify(payload));
+      if (selectedBlob) {
+        fd.append("file", selectedBlob, "photo.jpg");
+      } else if (removePhoto) {
+        fd.append("removePhoto", "true");
+      }
 
-    setLoading(false);
+      const endpoint = specialist?.id
+        ? `/api/admin/specialists/${specialist.id}`
+        : "/api/admin/specialists";
+      const method = specialist?.id ? "PUT" : "POST";
 
-    if (res.error) {
-      toast.error(res.error);
-    } else {
+      const res = await fetch(endpoint, { method, body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save specialist");
+      }
+
       toast.success(specialist ? "Specialist updated" : "Specialist created");
       setOpen(false);
       router.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save specialist");
+    } finally {
+      setLoading(false);
     }
   };
+
+  const activePreviewUrl = removePhoto ? "" : localPreviewUrl || formData.imageUrl;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -185,10 +274,10 @@ export function SpecialistDialog({
             <div className="space-y-2">
               <Label>Photograph</Label>
               <div className="flex items-center gap-3 flex-wrap">
-                {formData.imageUrl ? (
+                {activePreviewUrl ? (
                   <div className="h-12 w-12 shrink-0 rounded-full overflow-hidden border border-slate-200 bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={formData.imageUrl} alt="Preview" className="h-full w-full object-cover" />
+                    <img src={activePreviewUrl} alt="Preview" className="h-full w-full object-cover" />
                   </div>
                 ) : (
                   <div className="h-12 w-12 shrink-0 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-400">
@@ -197,15 +286,15 @@ export function SpecialistDialog({
                 )}
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  {formData.imageUrl ? "Change Photo" : "Upload Photo"}
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  {activePreviewUrl ? "Change Photo" : "Upload Photo"}
+                  <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onChange={handleImageUpload} className="hidden" />
                 </label>
-                {formData.imageUrl && (
+                {activePreviewUrl && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setFormData((prev) => ({ ...prev, imageUrl: "" }))}
+                    onClick={handleRemovePhoto}
                     className="text-red-500 hover:text-red-700 hover:bg-red-50 h-8 px-2"
                     title="Remove photo"
                   >
