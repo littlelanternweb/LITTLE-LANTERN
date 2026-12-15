@@ -67,6 +67,7 @@ export default async function AdminAccountingPage(props: {
         totalAmount: true,
         advancePaid: true,
         balancePaid: true,
+        specialistPayout: true,
       },
     }),
     prisma.transaction.findMany({
@@ -99,7 +100,14 @@ export default async function AdminAccountingPage(props: {
       (sum, a) => sum + (a.advancePaid || 0) + (a.balancePaid || 0),
       0
     );
-    const expectedPayout = appointmentCount * (spec.payoutAmount || 0);
+    const expectedPayout = specAppts.reduce(
+      (sum, a) =>
+        sum +
+        (a.specialistPayout !== null && a.specialistPayout !== undefined
+          ? a.specialistPayout
+          : spec.payoutAmount || 0),
+      0
+    );
     const specPayouts = payouts.filter((p) => p.specialistId === spec.id);
     const paidOut = specPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
     const pendingPayout = Math.max(0, expectedPayout - paidOut);

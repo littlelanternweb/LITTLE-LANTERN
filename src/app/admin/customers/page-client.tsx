@@ -31,6 +31,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
     reason: "",
     totalAmount: "",
     initialPaid: "",
+    specialistPayout: "",
     paymentMethod: "CASH",
     paymentStatus: "PENDING",
   });
@@ -98,6 +99,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
         reason: "",
         totalAmount: "",
         initialPaid: "",
+        specialistPayout: "",
         paymentMethod: "CASH",
         paymentStatus: "PENDING",
       });
@@ -120,6 +122,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
       reason: "General Consultation",
       totalAmount: firstSpec ? firstSpec.consultationFee : "",
       initialPaid: "",
+      specialistPayout: firstSpec && firstSpec.payoutAmount !== undefined ? firstSpec.payoutAmount : "",
       paymentMethod: "CASH",
       paymentStatus: "PENDING",
     });
@@ -265,12 +268,12 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
       {/* BOOK APPOINTMENT MODAL */}
       {isBookOpen && selectedCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h2 className="text-lg font-bold text-slate-900">Book Appointment</h2>
               <button onClick={() => setIsBookOpen(false)} className="text-slate-400 hover:text-slate-600">×</button>
             </div>
-            <form onSubmit={handleBookAppointment} className="p-6 space-y-4">
+            <form onSubmit={handleBookAppointment} className="p-6 space-y-4 overflow-y-auto">
               <p className="text-sm text-slate-500 mb-2">Booking for parent: <strong>{selectedCustomer.name}</strong></p>
               
               <div>
@@ -292,7 +295,8 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     setAForm({
                       ...aForm, 
                       specialistId: e.target.value,
-                      totalAmount: spec ? spec.consultationFee : aForm.totalAmount
+                      totalAmount: spec ? spec.consultationFee : aForm.totalAmount,
+                      specialistPayout: spec && spec.payoutAmount !== undefined ? spec.payoutAmount : aForm.specialistPayout
                     });
                   }} 
                   className="w-full px-3 py-2 border rounded-md outline-none focus:ring-2 focus:ring-[#00A693]"
@@ -304,7 +308,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                 </select>
               </div>
 
-              {/* Consultation Fee & Upfront Payment */}
+              {/* Consultation Fee, Upfront Payment & Specialist Payout */}
               <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
                 <div>
                   <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">Consultation Fee (₹) *</label>
@@ -328,6 +332,22 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     onChange={e => setAForm({...aForm, initialPaid: e.target.value})} 
                     className="w-full px-3 py-1.5 bg-white border rounded-md text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#00A693]" 
                   />
+                </div>
+                <div className="col-span-2 pt-1 border-t border-slate-200/80">
+                  <label className="block text-xs font-semibold uppercase text-emerald-800 mb-1">
+                    Payment Given to Specialist (from My Lantern) (₹)
+                  </label>
+                  <input 
+                    type="number" 
+                    min="0"
+                    placeholder="Enter amount given to specialist" 
+                    value={aForm.specialistPayout} 
+                    onChange={e => setAForm({...aForm, specialistPayout: e.target.value})} 
+                    className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-md text-sm font-semibold text-emerald-900 outline-none focus:ring-2 focus:ring-[#00A693]" 
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Defaults to the specialist&apos;s configured payout share; recorded into Super Admin Accounting.
+                  </p>
                 </div>
                 {Number(aForm.initialPaid) > 0 && (
                   <div className="col-span-2">

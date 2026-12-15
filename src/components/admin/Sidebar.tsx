@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles, Calculator, Globe } from "lucide-react";
+import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles, Calculator } from "lucide-react";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -25,7 +25,6 @@ export function AdminSidebar({ session }: { session: any }) {
     { name: "Applications", href: "/admin/jobs", icon: Users, permission: PERMISSIONS.APPLICATIONS_VIEW },
     { name: "Reports", href: "/admin/reports", icon: BarChart, permission: PERMISSIONS.REPORTS_VIEW },
     { name: "Accounting", href: "/admin/accounting", icon: Calculator, permission: PERMISSIONS.DASHBOARD_VIEW, superAdminOnly: true },
-    { name: "Website CMS", href: "/admin/cms", icon: Globe, permission: PERMISSIONS.SETTINGS_MANAGE },
     { name: "Users", href: "/admin/users", icon: Users, permission: PERMISSIONS.ADMIN_USERS_MANAGE },
     { name: "System Settings", href: "/admin/settings/email", icon: Settings, permission: PERMISSIONS.SETTINGS_MANAGE },
     { name: "Subscription Fees", href: "/admin/settings/fees", icon: CreditCard, permission: PERMISSIONS.SETTINGS_MANAGE },

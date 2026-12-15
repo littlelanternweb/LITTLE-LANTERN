@@ -2,37 +2,34 @@ import { HomeClient } from "@/components/home/HomeClient";
 import { prisma } from "@/lib/db";
 import { Metadata } from "next";
 import { getSpecialistImageVersionMap } from "@/lib/specialist-image";
-import { getCategoriesCms, getHeroCms } from "@/lib/cms";
 
 export const revalidate = 60; // ISR for homepage
 
-export async function generateMetadata(): Promise<Metadata> {
-  const hero = await getHeroCms();
-  const keywords = hero.seoKeywords
-    ? hero.seoKeywords.split(",").map((k) => k.trim()).filter(Boolean)
-    : [];
-
-  return {
-    title: hero.seoTitle,
-    description: hero.seoDescription,
-    keywords,
-    alternates: {
-      canonical: "https://www.mylantern.in",
-    },
-    openGraph: {
-      title: hero.seoTitle,
-      description: hero.seoDescription,
-      url: "https://www.mylantern.in",
-      siteName: "My Lantern",
-      locale: "en_IN",
-      type: "website",
-    },
-  };
-}
+export const metadata: Metadata = {
+  title: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
+  description: "Certified Child Psychologists, Remedial Teachers, and Special Educators at My Lantern Child & Family Consultation Centre in Wandoor, Kerala. Expert guidance for learning disabilities, ADHD, autism & academic remediation.",
+  keywords: [
+    "Remedial Teacher", "Remedial Teacher Kerala", "Remedial Teacher Wandoor", "Remedial Teaching",
+    "Special Educator", "Special Educator Kerala", "Special Educator Wandoor", "Special Education Centre Kerala",
+    "Child & Family Consultation Centre", "Child Psychology", "Speech Therapy", "Learning Support Specialist",
+    "Learning Disability Support", "ADHD Special Educator", "Wandoor", "Kerala", "My Lantern"
+  ],
+  alternates: {
+    canonical: "https://www.mylantern.in",
+  },
+  openGraph: {
+    title: "My Lantern | Child Consultation, Remedial Teacher & Special Educator in Kerala",
+    description: "Expert guidance by certified Child Psychologists, Remedial Teachers, and Special Educators at My Lantern in Wandoor, Kerala.",
+    url: "https://www.mylantern.in",
+    siteName: "My Lantern",
+    locale: "en_IN",
+    type: "website",
+  },
+};
 
 export default async function Home() {
   // Fetch active specialists and posters without loading multi-MB Base64 image blobs
-  const [specialistsRaw, specialistImageMap, postersRaw, heroCms, categories] = await Promise.all([
+  const [specialistsRaw, specialistImageMap, postersRaw] = await Promise.all([
     prisma.specialist.findMany({
       where: { isActive: true },
       select: {
@@ -71,8 +68,6 @@ export default async function Home() {
       },
       orderBy: { displayOrder: 'asc' },
     }),
-    getHeroCms(),
-    getCategoriesCms(),
   ]);
 
   const specialists = specialistsRaw.map((s) => ({
@@ -197,12 +192,7 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeClient
-        specialists={specialists}
-        posters={posters}
-        heroCms={heroCms}
-        categories={categories}
-      />
+      <HomeClient specialists={specialists} posters={posters} />
     </>
   );
 }

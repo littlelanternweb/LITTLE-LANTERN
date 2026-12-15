@@ -15,6 +15,7 @@ import {
   updateAppointmentPaymentStatus,
   syncAppointmentPaymentStatus,
   updateAppointmentFee,
+  updateAppointmentSpecialistPayout,
   deletePayment
 } from "@/app/actions/admin-appointments";
 import { generateInvoice, sendInvoiceEmail } from "@/app/actions/admin-invoices";
@@ -43,6 +44,14 @@ export function AppointmentDetailClient({ appointment, specialists, isAdmin }: a
   const [feeDialogOpen, setFeeDialogOpen] = useState(false);
   const [newFee, setNewFee] = useState<number | "">(appointment.totalAmount || appointment.specialist?.consultationFee || 0);
   const [feeLoading, setFeeLoading] = useState(false);
+
+  const [payoutDialogOpen, setPayoutDialogOpen] = useState(false);
+  const [newSpecialistPayout, setNewSpecialistPayout] = useState<number | "">(
+    appointment.specialistPayout !== null && appointment.specialistPayout !== undefined
+      ? appointment.specialistPayout
+      : appointment.specialist?.payoutAmount ?? 0
+  );
+  const [payoutLoading, setPayoutLoading] = useState(false);
 
   const handleUpdatePaymentStatus = async () => {
     setStatusLoading(true);
@@ -77,6 +86,24 @@ export function AppointmentDetailClient({ appointment, specialists, isAdmin }: a
     else {
       toast.success("Consultation fee updated successfully!");
       setFeeDialogOpen(false);
+      setTimeout(() => window.location.reload(), 600);
+    }
+  };
+
+  const handleSaveSpecialistPayout = async () => {
+    if (newSpecialistPayout !== "" && Number(newSpecialistPayout) < 0) {
+      return toast.error("Invalid payout amount");
+    }
+    setPayoutLoading(true);
+    const res = await updateAppointmentSpecialistPayout(
+      appointment.id,
+      newSpecialistPayout === "" ? null : Number(newSpecialistPayout)
+    );
+    setPayoutLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Specialist payout updated successfully!");
+      setPayoutDialogOpen(false);
       setTimeout(() => window.location.reload(), 600);
     }
   };
@@ -440,6 +467,33 @@ My Lantern — Child & Family Consultation Centre
                 <span className="text-slate-300 font-medium">Pending Balance</span>
                 <span className="font-bold text-2xl text-amber-400">₹{remainingBalance}</span>
               </div>
+              {isAdmin && (
+                <div className="flex justify-between items-center pt-3 border-t border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 text-xs">Given to Specialist</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewSpecialistPayout(
+                          appointment.specialistPayout !== null && appointment.specialistPayout !== undefined
+                            ? appointment.specialistPayout
+                            : appointment.specialist?.payoutAmount ?? 0
+                        );
+                        setPayoutDialogOpen(true);
+                      }}
+                      className="text-slate-400 hover:text-white transition-colors"
+                      title="Edit Payment Given to Specialist"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <span className="font-semibold text-sm text-sky-300">
+                    ₹{appointment.specialistPayout !== null && appointment.specialistPayout !== undefined
+                      ? appointment.specialistPayout
+                      : appointment.specialist?.payoutAmount ?? 0}
+                  </span>
+                </div>
+              )}
 
               {isAdmin && appointment.status !== "CANCELLED" && (
                 <div className="space-y-2 pt-2">
@@ -697,6 +751,44 @@ My Lantern — Child & Family Consultation Centre
               </Button>
               <Button type="button" onClick={handleSaveFee} disabled={feeLoading || newFee === ""} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
                 {feeLoading ? "Saving..." : "Save Fee"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* EDIT SPECIALIST PAYOUT DIALOG */}
+      <Dialog open={payoutDialogOpen} onOpenChange={setPayoutDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <IndianRupee className="w-4 h-4 text-sky-600" />
+              Payment Given to Specialist
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">
+                Amount Given to Specialist (from My Lantern) (₹)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                placeholder={`Default: ₹${appointment.specialist?.payoutAmount ?? 0}`}
+                value={newSpecialistPayout}
+                onChange={(e) => setNewSpecialistPayout(e.target.value === "" ? "" : Number(e.target.value))}
+                className="font-bold text-slate-900"
+              />
+              <p className="text-[11px] text-slate-500">
+                Leave blank to fall back to specialist default (₹{appointment.specialist?.payoutAmount ?? 0}). Used in Super Admin Accounting.
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setPayoutDialogOpen(false)} className="flex-1" disabled={payoutLoading}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={handleSaveSpecialistPayout} disabled={payoutLoading} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
+                {payoutLoading ? "Saving..." : "Save Payout"}
               </Button>
             </div>
           </div>

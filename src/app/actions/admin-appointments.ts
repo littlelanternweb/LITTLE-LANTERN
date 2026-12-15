@@ -870,11 +870,49 @@ export async function updateAppointmentFee(appointmentId: string, newTotalAmount
     revalidatePath(`/admin/appointments/${appointmentId}`);
     revalidatePath("/admin/appointments");
     revalidatePath("/admin/payments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
 
     return { success: true, appointment: updated };
   } catch (error: any) {
     console.error("Failed to update appointment fee:", error);
     return { error: error?.message || "Failed to update appointment fee." };
+  }
+}
+
+/**
+ * Update specialist payout amount given from My Lantern for a specific appointment
+ */
+export async function updateAppointmentSpecialistPayout(appointmentId: string, newPayoutAmount: number | null) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role === "FACULTY") {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const payout =
+      newPayoutAmount === null || Number.isNaN(Number(newPayoutAmount))
+        ? null
+        : Math.max(0, Number(newPayoutAmount));
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: { specialistPayout: payout },
+    });
+
+    await logActivity(
+      "SPECIALIST_PAYOUT_UPDATED",
+      appointmentId,
+      payout === null ? "Specialist payout cleared (using specialist default)" : `Specialist payout updated to ₹${payout}`
+    );
+
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/accounting");
+
+    return { success: true, appointment: updated };
+  } catch (error: any) {
+    console.error("Failed to update specialist payout:", error);
+    return { error: error?.message || "Failed to update specialist payout." };
   }
 }

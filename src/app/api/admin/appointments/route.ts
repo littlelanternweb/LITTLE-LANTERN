@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 
 export async function POST(request: Request) {
@@ -20,6 +21,11 @@ export async function POST(request: Request) {
     const advanceAmount = body.advanceAmount !== undefined && body.advanceAmount !== "" && Number(body.advanceAmount) >= 0
       ? Number(body.advanceAmount)
       : (specialist?.advanceAmount || Math.round(totalAmount * 0.25) || 500);
+
+    const specialistPayout =
+      body.specialistPayout !== undefined && body.specialistPayout !== "" && !Number.isNaN(Number(body.specialistPayout)) && Number(body.specialistPayout) >= 0
+        ? Number(body.specialistPayout)
+        : (specialist?.payoutAmount ?? null);
 
     // Initial payment details if collected at booking time
     const initialPaid = Number(body.initialPaid || 0);
@@ -75,6 +81,7 @@ export async function POST(request: Request) {
         advancePaid,
         balancePaid,
         paymentStatus,
+        specialistPayout,
       },
       include: { customer: true, specialist: true, child: true }
     });
@@ -121,6 +128,10 @@ export async function POST(request: Request) {
         console.error("Failed to send emails:", emailError);
       }
     }
+
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/accounting");
+    revalidatePath("/admin");
 
     return NextResponse.json(appointment);
   } catch (error: any) {

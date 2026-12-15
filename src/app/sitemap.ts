@@ -1,6 +1,5 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
-import { getCategoriesCms } from '@/lib/cms';
 
 const baseUrl = 'https://www.mylantern.in';
 
@@ -12,24 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/academy`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/agency`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/categories`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
     },
     {
       url: `${baseUrl}/specialists`,
@@ -50,6 +31,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/specialists?service=special-education`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/specialists?service=remedial-education`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
       url: `${baseUrl}/programs`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
@@ -63,24 +56,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Fetch active specialists and CMS categories for dynamic routes
+  // Fetch active specialists for dynamic routes
   try {
-    const [specialists, categories] = await Promise.all([
-      prisma.specialist.findMany({
-        where: { isActive: true },
-        select: { id: true }
-      }),
-      getCategoriesCms(),
-    ]);
-
-    const categoryRoutes: MetadataRoute.Sitemap = categories
-      .filter((c) => c.isActive && !c.redirectUrl?.trim())
-      .map((c) => ({
-        url: `${baseUrl}/categories/${c.slug}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly',
-        priority: 0.85,
-      }));
+    const specialists = await prisma.specialist.findMany({
+      where: { isActive: true },
+      select: { id: true }
+    });
 
     const specialistRoutes: MetadataRoute.Sitemap = specialists.map((spec) => ({
       url: `${baseUrl}/specialists/${spec.id}`,
@@ -89,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-    return [...routes, ...categoryRoutes, ...specialistRoutes];
+    return [...routes, ...specialistRoutes];
   } catch (error) {
     console.error("Error generating sitemap:", error);
     return routes;

@@ -151,6 +151,7 @@ model Appointment {
   balancePaid        Float         @default(0)
   paymentStatus      String        @default("PENDING")
   totalAmount        Float         @default(0)
+  specialistPayout   Float?
   child              Child         @relation(fields: [childId], references: [id])
   customer           Customer      @relation(fields: [customerId], references: [id])
   specialist         Specialist    @relation(fields: [specialistId], references: [id])
