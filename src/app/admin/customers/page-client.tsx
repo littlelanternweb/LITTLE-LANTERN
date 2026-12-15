@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Search, Eye, Mail, Phone, Plus, Calendar, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { formatISTDateInput } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -117,7 +117,7 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
     setAForm({
       specialistId: firstSpec?.id || "",
       childId: customer.children[0]?.id || "",
-      date: new Date().toISOString().slice(0, 10),
+      date: formatISTDateInput(),
       time: "10:00",
       reason: "General Consultation",
       totalAmount: firstSpec ? firstSpec.consultationFee : "",
@@ -323,7 +323,25 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Received Now (₹)</label>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <label className="block text-xs font-semibold uppercase text-slate-600">Payment Received Now (₹)</label>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setAForm({ ...aForm, initialPaid: aForm.totalAmount || 0 })}
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                      >
+                        Full
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAForm({ ...aForm, initialPaid: 0 })}
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 hover:bg-slate-300"
+                      >
+                        ₹0
+                      </button>
+                    </div>
+                  </div>
                   <input 
                     type="number" 
                     min="0"
@@ -345,9 +363,14 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     onChange={e => setAForm({...aForm, specialistPayout: e.target.value})} 
                     className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-md text-sm font-semibold text-emerald-900 outline-none focus:ring-2 focus:ring-[#00A693]" 
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Defaults to the specialist&apos;s configured payout share; recorded into Super Admin Accounting.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 mt-1.5">
+                    <span>
+                      Collected: <strong>₹{Number(aForm.initialPaid || 0)}</strong> • Pending: <strong>₹{Math.max(0, Number(aForm.totalAmount || 0) - Number(aForm.initialPaid || 0))}</strong>
+                    </span>
+                    <span className="text-emerald-800 font-semibold">
+                      Centre Net (on fee): ₹{Number(aForm.totalAmount || 0) - Number(aForm.specialistPayout || 0)}
+                    </span>
+                  </div>
                 </div>
                 {Number(aForm.initialPaid) > 0 && (
                   <div className="col-span-2">

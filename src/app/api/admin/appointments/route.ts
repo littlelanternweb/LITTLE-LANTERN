@@ -23,7 +23,11 @@ export async function POST(request: Request) {
       : (specialist?.advanceAmount || Math.round(totalAmount * 0.25) || 500);
 
     const specialistPayout =
-      body.specialistPayout !== undefined && body.specialistPayout !== "" && !Number.isNaN(Number(body.specialistPayout)) && Number(body.specialistPayout) >= 0
+      body.specialistPayout !== undefined &&
+      body.specialistPayout !== null &&
+      body.specialistPayout !== "" &&
+      !Number.isNaN(Number(body.specialistPayout)) &&
+      Number(body.specialistPayout) >= 0
         ? Number(body.specialistPayout)
         : (specialist?.payoutAmount ?? null);
 

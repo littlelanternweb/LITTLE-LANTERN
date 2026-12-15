@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { getISTDayRange, getISTMonthRange } from "@/lib/utils";
+import { getISTDayRange, getISTMonthRange, formatISTDateInput } from "@/lib/utils";
 import { AccountingClient } from "./AccountingClient";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,8 @@ export default async function AdminAccountingPage(props: {
   const period = searchParams.period || "month";
 
   const { start: monthStart, end: monthEnd } = getISTMonthRange();
-  const defaultFrom = monthStart.toISOString().slice(0, 10);
-  const defaultTo = monthEnd.toISOString().slice(0, 10);
+  const defaultFrom = formatISTDateInput(monthStart);
+  const defaultTo = formatISTDateInput(monthEnd);
 
   let dateFilter: { gte?: Date; lte?: Date } | undefined;
   let fromDateStr = searchParams.from || defaultFrom;
@@ -67,7 +67,12 @@ export default async function AdminAccountingPage(props: {
         totalAmount: true,
         advancePaid: true,
         balancePaid: true,
+        paymentStatus: true,
         specialistPayout: true,
+        transactions: {
+          where: { status: "SUCCESS" },
+          select: { amount: true },
+        },
       },
     }),
     prisma.transaction.findMany({
@@ -96,10 +101,19 @@ export default async function AdminAccountingPage(props: {
     const specAppts = appointments.filter((a) => a.specialistId === spec.id);
     const appointmentCount = specAppts.length;
     const billedTotal = specAppts.reduce((sum, a) => sum + (a.totalAmount || 0), 0);
-    const collectedRevenue = specAppts.reduce(
-      (sum, a) => sum + (a.advancePaid || 0) + (a.balancePaid || 0),
-      0
-    );
+
+    const collectedRevenue = specAppts.reduce((sum, a) => {
+      const paidFields = (a.advancePaid || 0) + (a.balancePaid || 0);
+      const txSum = a.transactions.reduce((tAcc, t) => tAcc + (t.amount || 0), 0);
+      const baseCollected = Math.max(paidFields, txSum);
+      // Respect manual FULLY_PAID status if admin marked paid without syncing balance fields
+      const effectiveApptCollected =
+        a.paymentStatus === "FULLY_PAID"
+          ? Math.max(baseCollected, a.totalAmount || 0)
+          : baseCollected;
+      return sum + effectiveApptCollected;
+    }, 0);
+
     const expectedPayout = specAppts.reduce(
       (sum, a) =>
         sum +
@@ -110,8 +124,10 @@ export default async function AdminAccountingPage(props: {
     );
     const specPayouts = payouts.filter((p) => p.specialistId === spec.id);
     const paidOut = specPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
+    // Count whichever is greater between per-appointment share and manual payout ledger entries (prevents double-counting while never ignoring manual payouts)
+    const effectivePayout = Math.max(expectedPayout, paidOut);
     const pendingPayout = Math.max(0, expectedPayout - paidOut);
-    const netProfit = collectedRevenue - expectedPayout;
+    const netProfit = collectedRevenue - effectivePayout;
 
     return {
       id: spec.id,
@@ -122,7 +138,7 @@ export default async function AdminAccountingPage(props: {
       appointmentCount,
       billedTotal,
       collectedRevenue,
-      expectedPayout,
+      expectedPayout: effectivePayout,
       paidOut,
       pendingPayout,
       netProfit,
@@ -135,8 +151,9 @@ export default async function AdminAccountingPage(props: {
   const totalTransactionsRevenue = transactions.reduce((s, t) => s + (t.amount || 0), 0);
   const totalSpecialistShare = specialistRows.reduce((s, r) => s + r.expectedPayout, 0);
   const totalPaidOut = payouts.reduce((s, p) => s + (p.amount || 0), 0);
-  const pendingPayoutTotal = Math.max(0, totalSpecialistShare - totalPaidOut);
+  const pendingPayoutTotal = specialistRows.reduce((s, r) => s + r.pendingPayout, 0);
   const netProfit = totalCollectedRevenue - totalSpecialistShare;
+  const billedNetProfit = totalBilled - totalSpecialistShare;
   const profitMarginPercent =
     totalCollectedRevenue > 0 ? (netProfit / totalCollectedRevenue) * 100 : 0;
 
@@ -167,6 +184,7 @@ export default async function AdminAccountingPage(props: {
         totalPaidOut,
         pendingPayoutTotal,
         netProfit,
+        billedNetProfit,
         profitMarginPercent,
       }}
       specialistRows={specialistRows}

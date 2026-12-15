@@ -85,3 +85,11 @@ export function getISTMonthRange(dateStringOrDate?: string | Date) {
 
   return { start: startUTC, end: endUTC };
 }
+
+/**
+ * Formats a Date as YYYY-MM-DD in IST timezone.
+ */
+export function formatISTDateInput(date: Date = new Date()): string {
+  const shifted = new Date(date.getTime() + 5.5 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}

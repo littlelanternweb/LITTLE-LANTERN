@@ -16,7 +16,7 @@ export default async function AdminCustomers() {
 
   const specialists = await prisma.specialist.findMany({
     where: { isActive: true },
-    select: { id: true, name: true, services: true, consultationFee: true, payoutAmount: true }
+    select: { id: true, name: true, services: true, consultationFee: true, advanceAmount: true, payoutAmount: true }
   });
 
   return (

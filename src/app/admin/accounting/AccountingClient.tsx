@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -64,6 +64,7 @@ interface AccountingProps {
     totalPaidOut: number;
     pendingPayoutTotal: number;
     netProfit: number;
+    billedNetProfit: number;
     profitMarginPercent: number;
   };
   specialistRows: SpecialistRow[];
@@ -84,6 +85,12 @@ export function AccountingClient({
   const [payouts, setPayouts] = useState<PayoutEntry[]>(initialPayouts);
   const [customFrom, setCustomFrom] = useState(fromDate);
   const [customTo, setCustomTo] = useState(toDate);
+
+  useEffect(() => {
+    setPayouts(initialPayouts);
+    setCustomFrom(fromDate);
+    setCustomTo(toDate);
+  }, [initialPayouts, fromDate, toDate]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -323,6 +330,15 @@ export function AccountingClient({
               <ArrowUpRight className="w-3.5 h-3.5" />
               {summary.profitMarginPercent.toFixed(1)}% margin after specialist share
             </p>
+            {summary.totalBilled > summary.totalCollectedRevenue && (
+              <p className="text-[11px] text-emerald-100/80 mt-1">
+                On {formatCurrency(summary.totalBilled)} billed:{" "}
+                <span className="font-semibold text-white">
+                  {formatCurrency(summary.billedNetProfit)}
+                </span>{" "}
+                ({formatCurrency(summary.totalBilled - summary.totalCollectedRevenue)} pending)
+              </p>
+            )}
           </CardContent>
         </Card>
 

@@ -353,6 +353,7 @@ export async function recordManualPayment(data: {
     revalidatePath("/admin/payments");
     revalidatePath(`/admin/appointments/${appointmentId}`);
     revalidatePath("/admin/appointments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
 
     return { success: true, transactionId: transaction.id };
@@ -498,6 +499,7 @@ export async function editOfflinePayment(transactionId: string, updates: { amoun
     revalidatePath(`/admin/appointments/${apt.id}`);
     revalidatePath("/admin/appointments");
     revalidatePath("/admin/payments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
     return { success: true };
   } catch (error: any) {
@@ -526,6 +528,7 @@ export async function deleteAppointment(id: string) {
     revalidatePath("/admin/appointments");
     revalidatePath("/admin");
     revalidatePath("/admin/payments");
+    revalidatePath("/admin/accounting");
     return { success: true };
   } catch (error: any) {
     console.error("Failed to delete appointment:", error);
@@ -602,6 +605,7 @@ export async function deletePayment(transactionId: string) {
     revalidatePath("/admin/payments");
     revalidatePath(`/admin/appointments/${apt.id}`);
     revalidatePath("/admin/appointments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
 
     return { success: true };
@@ -664,6 +668,7 @@ export async function updateAppointmentPaymentStatus(
     revalidatePath(`/admin/appointments/${appointmentId}`);
     revalidatePath("/admin/appointments");
     revalidatePath("/admin/payments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
 
     return { success: true, paymentStatus: updated.paymentStatus };
@@ -744,6 +749,7 @@ export async function syncAppointmentPaymentStatus(appointmentId: string) {
     revalidatePath(`/admin/appointments/${appointmentId}`);
     revalidatePath("/admin/appointments");
     revalidatePath("/admin/payments");
+    revalidatePath("/admin/accounting");
     revalidatePath("/admin");
 
     return { success: true, appointment: updated };
