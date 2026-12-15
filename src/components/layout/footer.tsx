@@ -30,9 +30,10 @@ export function Footer() {
             <h3 className="text-slate-900 font-semibold mb-4 text-sm">Navigation</h3>
             <ul className="space-y-3 text-sm">
               <li><Link href="/" className="hover:text-primary transition-colors">Home</Link></li>
-              <li><Link href="/#about" className="hover:text-primary transition-colors">About</Link></li>
-              <li><Link href="/#services" className="hover:text-primary transition-colors">Services</Link></li>
-              <li><Link href="/#specialists" className="hover:text-primary transition-colors">Specialists</Link></li>
+              <li><Link href="/academy" className="hover:text-primary transition-colors">My Lantern Academy</Link></li>
+              <li><Link href="/agency" className="hover:text-primary transition-colors">My Lantern Agency</Link></li>
+              <li><Link href="/categories" className="hover:text-primary transition-colors">Categories</Link></li>
+              <li><Link href="/specialists" className="hover:text-primary transition-colors">Specialists</Link></li>
               <li><Link href="/programs" className="hover:text-primary transition-colors">Programs</Link></li>
               <li><Link href="/careers" className="hover:text-primary transition-colors">Become Our Faculty</Link></li>
               <li><Link href="/admin/login" className="hover:text-primary transition-colors">Faculty Portal</Link></li>
@@ -42,15 +43,15 @@ export function Footer() {
 
           {/* Services Col */}
           <div className="lg:col-span-3">
-            <h3 className="text-slate-900 font-semibold mb-4 text-sm">Services & Support</h3>
+            <h3 className="text-slate-900 font-semibold mb-4 text-sm">Services &amp; Categories</h3>
             <ul className="space-y-3 text-sm">
-              <li><Link href="/specialists?service=special-education" className="hover:text-primary transition-colors">Special Education</Link></li>
-              <li><Link href="/specialists?service=remedial-education" className="hover:text-primary transition-colors">Remedial Teaching</Link></li>
+              <li><Link href="/categories/special-education" className="hover:text-primary transition-colors">Special Education</Link></li>
+              <li><Link href="/categories/remedial-education" className="hover:text-primary transition-colors">Remedial Education</Link></li>
               <li><Link href="/specialists?category=Special+Educator" className="hover:text-primary transition-colors">Special Educators</Link></li>
               <li><Link href="/specialists?category=Remedial+Teacher" className="hover:text-primary transition-colors">Remedial Teachers</Link></li>
-              <li><Link href="/specialists?service=child-counselling" className="hover:text-primary transition-colors">Child Counselling</Link></li>
-              <li><Link href="/specialists?service=speech-language-support" className="hover:text-primary transition-colors">Speech & Language</Link></li>
-              <li><Link href="/specialists?service=psychometric-testing" className="hover:text-primary transition-colors">Psychometric Testing</Link></li>
+              <li><Link href="/categories/child-counselling" className="hover:text-primary transition-colors">Child Counselling</Link></li>
+              <li><Link href="/categories/speech-language-support" className="hover:text-primary transition-colors">Speech &amp; Language</Link></li>
+              <li><Link href="/categories/psychological-assessment" className="hover:text-primary transition-colors">Psychological Assessment</Link></li>
             </ul>
           </div>
 

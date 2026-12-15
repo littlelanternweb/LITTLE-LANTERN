@@ -11,8 +11,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const navigation = [
   { name: "Home", href: "/" },
-  { name: "About", href: "/#about" },
-  { name: "Services", href: "/#services" },
+  { name: "Academy", href: "/academy" },
+  { name: "Agency", href: "/agency" },
+  { name: "Categories", href: "/categories" },
   { name: "Specialists", href: "/#specialists" },
   { name: "Become Our Faculty", href: "/careers" },
 ];

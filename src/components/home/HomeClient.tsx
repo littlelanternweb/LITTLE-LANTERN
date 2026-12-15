@@ -4,8 +4,9 @@ import { motion, useInView } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen, ChevronLeft, ChevronRight, GraduationCap } from "lucide-react";
+import { ArrowRight, MapPin, CheckCircle2, Clock, Star, Phone, ShieldCheck, Users, Heart, BookOpen, ChevronLeft, ChevronRight, GraduationCap, Building2 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
+import { CategoryItemCms, DEFAULT_CATEGORIES_CMS, DEFAULT_HERO_CMS, HeroCms } from "@/lib/cms";
 
 // Reusable scroll-triggered section wrapper
 function AnimatedSection({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
@@ -40,32 +41,24 @@ const staggerContainer = {
   }
 };
 
-const ALL_SERVICES = [
-  { title: "Child Counselling", slug: "child-counselling" },
-  { title: "Adolescent Counselling", slug: "adolescent-counselling" },
-  { title: "Parent Counselling", slug: "parent-counselling" },
-  { title: "Family Counselling", slug: "family-counselling" },
-  { title: "Behaviour Therapy", slug: "behaviour-therapy" },
-  { title: "Psychological Assessment", slug: "psychological-assessment" },
-  { title: "Developmental Assessment", slug: "developmental-assessment" },
-  { title: "Learning Assessment", slug: "learning-assessment" },
-  { title: "Special Education", slug: "special-education" },
-  { title: "Remedial Education", slug: "remedial-education" },
-  { title: "Speech & Language Support", slug: "speech-language-support" },
-  { title: "Occupational Therapy", slug: "occupational-therapy" },
-  { title: "ABA Therapy", slug: "aba-therapy" },
-  { title: "Play Therapy", slug: "play-therapy" },
-  { title: "Social Skills Training", slug: "social-skills-training" },
-  { title: "Life Skills Training", slug: "life-skills-training" },
-  { title: "ADHD Support", slug: "adhd-support" },
-  { title: "Autism Support", slug: "autism-support" },
-  { title: "Learning Disability Support", slug: "learning-disability-support" },
-  { title: "Career Counselling", slug: "career-counselling" }
-];
-
 import { PosterCarousel } from "./PosterCarousel";
 
-export function HomeClient({ specialists, posters }: { specialists: any[], posters?: any[] }) {
+export function HomeClient({
+  specialists,
+  posters,
+  heroCms,
+  categories,
+}: {
+  specialists: any[];
+  posters?: any[];
+  heroCms?: HeroCms;
+  categories?: CategoryItemCms[];
+}) {
+  const hero = heroCms || DEFAULT_HERO_CMS;
+  const activeCategories = (categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES_CMS)
+    .filter((c) => c.isActive !== false)
+    .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+
   const specialistScrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -115,29 +108,76 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
             >
               <motion.div variants={fadeUp} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[13px] font-medium mb-4">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Child & Family Consultation Centre
+                {hero.badgeText}
               </motion.div>
               
               <motion.h1 variants={fadeUp} className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 mb-4 leading-[1.15]">
-                Helping People grow with <span className="text-primary">confidence</span>
+                {hero.headingPrefix} <span className="text-primary">{hero.headingHighlight}</span>
               </motion.h1>
               
               <motion.p variants={fadeUp} className="text-base text-slate-600 mb-6 leading-relaxed max-w-md">
-                Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers. A warm, supportive environment for individualized learning, therapy, and child development in Wandoor, Kerala.
+                {hero.description}
               </motion.p>
               
               <motion.div variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
                 <motion.div whileHover={{ y: -2, boxShadow: "0 6px 16px rgba(0,166,147,0.2)" }} whileTap={{ scale: 0.98 }}>
                   <Button asChild className="w-full sm:w-auto bg-primary hover:bg-primary/95 text-white rounded-md h-11 px-6 text-sm font-medium shadow-[0_2px_8px_rgba(0,166,147,0.1)] transition-colors">
-                    <Link href="/specialists">Book Consultation</Link>
+                    <Link href={hero.consultationHref || "/specialists"}>{hero.consultationLabel}</Link>
                   </Button>
                 </motion.div>
                 <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
                   <Button asChild variant="outline" className="w-full sm:w-auto rounded-md h-11 px-6 text-sm font-medium border-slate-200 hover:bg-slate-50 transition-colors">
-                    <Link href="/careers">Become Our Faculty</Link>
+                    <Link href={hero.facultyHref || "/careers"}>{hero.facultyLabel}</Link>
                   </Button>
                 </motion.div>
               </motion.div>
+
+              {(hero.showAcademyButton || hero.showAgencyButton) && (
+                <motion.div variants={fadeUp} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {hero.showAcademyButton && (
+                    <Link
+                      href={hero.academyHref || "/academy"}
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 hover:border-primary px-4 py-3 transition-all shadow-xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                          <GraduationCap className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 group-hover:text-primary truncate transition-colors">
+                            {hero.academyLabel}
+                          </p>
+                          <p className="text-[11px] font-medium text-emerald-800/80 truncate">
+                            {hero.academyTag}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-primary shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  )}
+                  {hero.showAgencyButton && (
+                    <Link
+                      href={hero.agencyHref || "/agency"}
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 hover:border-amber-400 px-4 py-3 transition-all shadow-xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 group-hover:text-amber-800 truncate transition-colors">
+                            {hero.agencyLabel}
+                          </p>
+                          <p className="text-[11px] font-medium text-amber-800/80 truncate">
+                            {hero.agencyTag}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-amber-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  )}
+                </motion.div>
+              )}
             </motion.div>
 
             <motion.div 
@@ -318,33 +358,44 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
         </div>
       </section>
 
-      {/* 4. SERVICES SECTION (REFINED COMPACT GRID) */}
+      {/* 4. SERVICES & CATEGORIES SECTION */}
       <section id="services" className="py-16 bg-white">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <AnimatedSection className="max-w-2xl mb-10 text-center mx-auto">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Support designed around your child</h2>
-            <p className="mt-2 text-sm text-slate-500">Select a service to book a consultation</p>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{hero.categoriesHeading}</h2>
+            <p className="mt-2 text-sm text-slate-500">{hero.categoriesSubheading}</p>
           </AnimatedSection>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 max-w-5xl mx-auto">
-            {ALL_SERVICES.map((service, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.4, delay: i * 0.04, ease: "easeOut" }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <Link 
-                  href={`/specialists?service=${service.slug}`} 
-                  className="group flex items-center justify-between bg-primary/10 border border-primary/30 rounded-xl px-5 py-4 transition-all duration-250 ease-out hover:shadow-[0_4px_20px_rgba(0,166,147,0.2)] hover:border-primary/50 hover:-translate-y-0.5 hover:bg-primary/20"
+            {activeCategories.map((cat, i) => {
+              const targetHref = cat.redirectUrl?.trim() || `/categories/${cat.slug}`;
+              return (
+                <motion.div
+                  key={cat.id || cat.slug || i}
+                  initial={{ opacity: 0, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.4, delay: Math.min(i * 0.03, 0.35), ease: "easeOut" }}
+                  whileTap={{ scale: 0.98 }}
                 >
-                  <span className="text-[15px] font-bold text-slate-800 group-hover:text-primary transition-colors">{service.title}</span>
-                  <ArrowRight className="w-5 h-5 text-primary transform transition-transform duration-250 ease-out group-hover:translate-x-1" />
-                </Link>
-              </motion.div>
-            ))}
+                  <Link 
+                    href={targetHref} 
+                    className="group flex items-center justify-between bg-primary/10 border border-primary/30 rounded-xl px-5 py-4 transition-all duration-250 ease-out hover:shadow-[0_4px_20px_rgba(0,166,147,0.2)] hover:border-primary/50 hover:-translate-y-0.5 hover:bg-primary/20"
+                  >
+                    <span className="text-[15px] font-bold text-slate-800 group-hover:text-primary transition-colors">{cat.name}</span>
+                    <ArrowRight className="w-5 h-5 text-primary transform transition-transform duration-250 ease-out group-hover:translate-x-1" />
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 text-center">
+            <Button asChild variant="outline" className="rounded-md border-slate-200 hover:bg-slate-50">
+              <Link href="/categories">
+                Explore All Category Pages <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -408,7 +459,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Personalized learning plans (IEP) for neurodivergent learners, autism spectrum, ADHD, and developmental milestones.
                   </p>
-                  <Link href="/specialists?category=Special+Educator" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
+                  <Link href="/categories/special-education" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
                     Special Educators <ArrowRight className="w-3 h-3 ml-1" />
                   </Link>
                 </div>
@@ -420,7 +471,7 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Targeted one-on-one academic support to bridge foundational gaps in reading, writing, math, and school curriculum.
                   </p>
-                  <Link href="/specialists?category=Remedial+Teacher" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
+                  <Link href="/categories/remedial-education" className="inline-flex items-center text-xs font-semibold text-primary hover:underline mt-2">
                     Remedial Teachers <ArrowRight className="w-3 h-3 ml-1" />
                   </Link>
                 </div>
