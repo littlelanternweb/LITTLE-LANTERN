@@ -48,6 +48,7 @@ export function CareersClient({ initialOpenings }: { initialOpenings: any[] }) {
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => setActiveCategory(cat.id)}
                   className={`flex items-center justify-center gap-2 w-full sm:w-[220px] h-14 rounded-2xl border font-medium text-[15px] transition-all duration-300 ${
                     isActive 

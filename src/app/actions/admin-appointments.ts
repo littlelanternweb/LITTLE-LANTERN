@@ -520,6 +520,7 @@ export async function deleteAppointment(id: string) {
       prisma.payment.deleteMany({ where: { appointmentId: id } }),
       prisma.transaction.deleteMany({ where: { appointmentId: id } }),
       prisma.invoice.deleteMany({ where: { appointmentId: id } }),
+      prisma.specialistPayout.deleteMany({ where: { reference: `APPT:${id}` } }),
       prisma.appointment.delete({ where: { id } })
     ]);
 
@@ -904,7 +905,40 @@ export async function updateAppointmentSpecialistPayout(appointmentId: string, n
     const updated = await prisma.appointment.update({
       where: { id: appointmentId },
       data: { specialistPayout: payout },
+      include: { customer: { select: { name: true } } },
     });
+
+    const apptRef = `APPT:${appointmentId}`;
+    const existingLedger = await prisma.specialistPayout.findFirst({
+      where: { reference: apptRef },
+      select: { id: true },
+    });
+
+    if (payout !== null && payout > 0) {
+      if (existingLedger) {
+        await prisma.specialistPayout.update({
+          where: { id: existingLedger.id },
+          data: {
+            specialistId: updated.specialistId,
+            amount: payout,
+          },
+        });
+      } else {
+        await prisma.specialistPayout.create({
+          data: {
+            specialistId: updated.specialistId,
+            amount: payout,
+            method: "CASH",
+            reference: apptRef,
+            notes: `Appointment payout (${updated.customer?.name || "Patient"})`,
+            paidAt: updated.date,
+            recordedBy: (session.user as any)?.name || "Admin",
+          },
+        });
+      }
+    } else if (existingLedger) {
+      await prisma.specialistPayout.delete({ where: { id: existingLedger.id } });
+    }
 
     await logActivity(
       "SPECIALIST_PAYOUT_UPDATED",

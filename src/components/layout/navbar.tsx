@@ -88,7 +88,7 @@ export function Navbar() {
                 pathname?.startsWith("/programs") && "bg-primary/10 border-primary"
               )}
             >
-              <Link href="/programs">Programs</Link>
+              <Link href="/programs">Program Booking</Link>
             </Button>
           </motion.div>
           <motion.div whileHover={{ y: -1, boxShadow: "0 4px 12px rgba(0,166,147,0.2)" }} whileTap={{ scale: 0.97 }}>
@@ -154,7 +154,7 @@ export function Navbar() {
                       whileTap={{ scale: 0.97 }}
                       className="block w-full rounded-md px-3 py-3.5 text-center text-base font-medium text-primary border border-primary/40 bg-primary/5 hover:bg-primary/10 transition-all"
                     >
-                      Programs
+                      Program Booking
                     </motion.a>
                     <motion.a
                       href="/specialists"

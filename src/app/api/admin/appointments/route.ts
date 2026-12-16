@@ -116,6 +116,26 @@ export async function POST(request: Request) {
       });
     }
 
+    // Sync explicit specialist payout entered during manual booking into Payout Ledger
+    if (
+      body.specialistPayout !== undefined &&
+      body.specialistPayout !== null &&
+      body.specialistPayout !== "" &&
+      Number(body.specialistPayout) > 0
+    ) {
+      await prisma.specialistPayout.create({
+        data: {
+          specialistId: appointment.specialistId,
+          amount: Number(body.specialistPayout),
+          method: paymentMethod || "CASH",
+          reference: `APPT:${appointment.id}`,
+          notes: `Manual appointment payout (${appointment.customer.name})`,
+          paidAt: appointmentDate,
+          recordedBy: "Manual Booking",
+        },
+      });
+    }
+
     // Send Confirmation Email (only if customer provided an email)
     if (appointment.customer?.email) {
       try {

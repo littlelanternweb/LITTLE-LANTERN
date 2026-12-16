@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
+import { formatISTDateInput } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   IndianRupee,
@@ -100,7 +101,7 @@ export function AccountingClient({
     method: "CASH",
     reference: "",
     notes: "",
-    paidAt: new Date().toISOString().slice(0, 10),
+    paidAt: formatISTDateInput(),
   });
 
   const handlePeriodChange = (newPeriod: string) => {
@@ -129,7 +130,7 @@ export function AccountingClient({
       method: "CASH",
       reference: "",
       notes: "",
-      paidAt: new Date().toISOString().slice(0, 10),
+      paidAt: formatISTDateInput(),
     });
     setIsModalOpen(true);
   };
@@ -226,9 +227,10 @@ export function AccountingClient({
         <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {[
-              { key: "today", label: "Today" },
-              { key: "month", label: "This Month" },
               { key: "all", label: "All Time" },
+              { key: "month", label: "This Month" },
+              { key: "last_month", label: "Last Month" },
+              { key: "today", label: "Today" },
             ].map((item) => (
               <Button
                 key={item.key}

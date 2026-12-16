@@ -126,10 +126,15 @@ export function HomeClient({ specialists, posters }: { specialists: any[], poste
                 Expert guidance by certified Child Psychologists, Special Educators, and Remedial Teachers. A warm, supportive environment for individualized learning, therapy, and child development in Wandoor, Kerala.
               </motion.p>
               
-              <motion.div variants={fadeUp} className="flex flex-col sm:flex-row gap-3">
+              <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                 <motion.div whileHover={{ y: -2, boxShadow: "0 6px 16px rgba(0,166,147,0.2)" }} whileTap={{ scale: 0.98 }}>
                   <Button asChild className="w-full sm:w-auto bg-primary hover:bg-primary/95 text-white rounded-md h-11 px-6 text-sm font-medium shadow-[0_2px_8px_rgba(0,166,147,0.1)] transition-colors">
                     <Link href="/specialists">Book Consultation</Link>
+                  </Button>
+                </motion.div>
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+                  <Button asChild variant="outline" className="w-full sm:w-auto rounded-md h-11 px-6 text-sm font-medium border-primary/40 text-primary hover:bg-primary/10 hover:text-primary transition-colors">
+                    <Link href="/programs">Program Booking</Link>
                   </Button>
                 </motion.div>
                 <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>

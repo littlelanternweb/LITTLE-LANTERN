@@ -21,7 +21,7 @@ export default async function AdminAccountingPage(props: {
   }
 
   const searchParams = await props.searchParams;
-  const period = searchParams.period || "month";
+  const period = searchParams.period || "all";
 
   const { start: monthStart, end: monthEnd } = getISTMonthRange();
   const defaultFrom = formatISTDateInput(monthStart);
@@ -36,6 +36,10 @@ export default async function AdminAccountingPage(props: {
     dateFilter = { gte: start, lte: end };
   } else if (period === "month") {
     dateFilter = { gte: monthStart, lte: monthEnd };
+  } else if (period === "last_month") {
+    const prevMonthAnchor = new Date(monthStart.getTime() - 24 * 60 * 60 * 1000);
+    const { start: prevStart, end: prevEnd } = getISTMonthRange(prevMonthAnchor);
+    dateFilter = { gte: prevStart, lte: prevEnd };
   } else if (period === "custom" && searchParams.from && searchParams.to) {
     const startCustom = getISTDayRange(searchParams.from).start;
     const endCustom = getISTDayRange(searchParams.to).end;
