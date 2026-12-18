@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { formatISTDateInput } from "@/lib/utils";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import {
   IndianRupee,
   TrendingUp,
@@ -18,6 +20,7 @@ import {
   CheckCircle2,
   Clock,
   X,
+  Download,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -194,6 +197,210 @@ export function AccountingClient({
   const formatCurrency = (val: number) =>
     `₹${Math.round(val).toLocaleString("en-IN")}`;
 
+  const formatRs = (val: number) =>
+    `Rs. ${Math.round(val).toLocaleString("en-IN")}`;
+
+  const getPeriodLabel = () => {
+    if (period === "today") return `Today (${formatISTDateInput()})`;
+    if (period === "month") return "This Month";
+    if (period === "last_month") return "Last Month";
+    if (period === "custom") return `${fromDate} to ${toDate}`;
+    return "All Time";
+  };
+
+  const downloadFacultyPayoutPdf = () => {
+    try {
+      const doc = new jsPDF("landscape");
+      doc.setFontSize(18);
+      doc.setTextColor(4, 120, 87);
+      doc.text("My Lantern - Faculty Payout Report", 14, 18);
+
+      doc.setFontSize(10);
+      doc.setTextColor(90, 90, 90);
+      doc.text(`Period: ${getPeriodLabel()}`, 14, 25);
+      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+
+      autoTable(doc, {
+        startY: 36,
+        head: [["Summary Metric", "Amount"]],
+        body: [
+          ["Total Specialist Share / Given", formatRs(summary.totalSpecialistShare)],
+          ["Settled in Payout Ledger", formatRs(summary.totalPaidOut)],
+          ["Pending Payout Due", formatRs(summary.pendingPayoutTotal)],
+          ["Total Payout Entries", String(payouts.length)],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 9 },
+        tableWidth: 120,
+      });
+
+      const afterSummaryY = (doc as any).lastAutoTable.finalY + 8;
+      doc.setFontSize(12);
+      doc.setTextColor(28, 25, 23);
+      doc.text("Faculty-wise Payout Summary", 14, afterSummaryY);
+
+      autoTable(doc, {
+        startY: afterSummaryY + 4,
+        head: [["Faculty / Specialist", "Designation", "Appts", "Per-Session", "Total Share", "Paid Out", "Pending Due"]],
+        body: [
+          ...specialistRows.map((r) => [
+            r.name,
+            r.designation,
+            String(r.appointmentCount),
+            formatRs(r.payoutAmount),
+            formatRs(r.expectedPayout),
+            formatRs(r.paidOut),
+            formatRs(r.pendingPayout),
+          ]),
+          [
+            "TOTAL",
+            "",
+            String(summary.totalAppointments),
+            "-",
+            formatRs(summary.totalSpecialistShare),
+            formatRs(summary.totalPaidOut),
+            formatRs(summary.pendingPayoutTotal),
+          ],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 8.5 },
+      });
+
+      const afterFacultyY = (doc as any).lastAutoTable.finalY + 10;
+      doc.setFontSize(12);
+      doc.setTextColor(28, 25, 23);
+      doc.text("Faculty Payout Ledger Transactions", 14, afterFacultyY);
+
+      autoTable(doc, {
+        startY: afterFacultyY + 4,
+        head: [["Date", "Faculty / Specialist", "Method", "Reference", "Notes", "Recorded By", "Amount"]],
+        body:
+          payouts.length > 0
+            ? [
+                ...payouts.map((p) => [
+                  format(new Date(p.paidAt), "dd MMM yyyy"),
+                  `${p.specialistName} (${p.specialistDesignation})`,
+                  p.method,
+                  p.reference || "-",
+                  p.notes || "-",
+                  p.recordedBy || "-",
+                  formatRs(p.amount),
+                ]),
+                ["TOTAL PAID OUT", "", "", "", "", "", formatRs(summary.totalPaidOut)],
+              ]
+            : [["No payout transactions recorded in this period", "", "", "", "", "", "-"]],
+        theme: "grid",
+        headStyles: { fillColor: [180, 83, 9] },
+        styles: { fontSize: 8 },
+      });
+
+      doc.save(`My_Lantern_Faculty_Payouts_${format(new Date(), "yyyyMMdd")}.pdf`);
+      toast.success("Faculty payout PDF downloaded");
+    } catch (err) {
+      console.error("Failed to generate faculty payout PDF:", err);
+      toast.error("Failed to generate PDF");
+    }
+  };
+
+  const downloadFullAccountingPdf = () => {
+    try {
+      const doc = new jsPDF("landscape");
+      doc.setFontSize(18);
+      doc.setTextColor(4, 120, 87);
+      doc.text("My Lantern - Complete Centre Accounting Report", 14, 18);
+
+      doc.setFontSize(10);
+      doc.setTextColor(90, 90, 90);
+      doc.text(`Period: ${getPeriodLabel()}`, 14, 25);
+      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+
+      autoTable(doc, {
+        startY: 36,
+        head: [["Accounting Overview", "Value", "Details"]],
+        body: [
+          ["Total Appointments", String(summary.totalAppointments), "Confirmed & completed appointments"],
+          ["Total Billed Fee", formatRs(summary.totalBilled), "Total consultation fees billed"],
+          ["Total Appointment Revenue", formatRs(summary.totalCollectedRevenue), `Transactions verified: ${formatRs(summary.totalTransactionsRevenue)}`],
+          ["Given to Specialists", formatRs(summary.totalSpecialistShare), `Settled: ${formatRs(summary.totalPaidOut)} | Pending: ${formatRs(summary.pendingPayoutTotal)}`],
+          ["Centre Net Profit", formatRs(summary.netProfit), `${summary.profitMarginPercent.toFixed(1)}% margin`],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 9 },
+      });
+
+      const afterOverviewY = (doc as any).lastAutoTable.finalY + 8;
+      doc.setFontSize(12);
+      doc.setTextColor(28, 25, 23);
+      doc.text("Specialist-wise Revenue, Payout & Net Profit", 14, afterOverviewY);
+
+      autoTable(doc, {
+        startY: afterOverviewY + 4,
+        head: [["Specialist", "Appts", "Per-Session", "Appt Revenue", "Specialist Share", "Paid Out", "Pending", "Net Profit"]],
+        body: [
+          ...specialistRows.map((r) => [
+            `${r.name} (${r.designation})`,
+            String(r.appointmentCount),
+            formatRs(r.payoutAmount),
+            formatRs(r.collectedRevenue),
+            formatRs(r.expectedPayout),
+            formatRs(r.paidOut),
+            formatRs(r.pendingPayout),
+            formatRs(r.netProfit),
+          ]),
+          [
+            "TOTAL",
+            String(summary.totalAppointments),
+            "-",
+            formatRs(summary.totalCollectedRevenue),
+            formatRs(summary.totalSpecialistShare),
+            formatRs(summary.totalPaidOut),
+            formatRs(summary.pendingPayoutTotal),
+            formatRs(summary.netProfit),
+          ],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 8.5 },
+      });
+
+      const afterSpecY = (doc as any).lastAutoTable.finalY + 10;
+      doc.setFontSize(12);
+      doc.setTextColor(28, 25, 23);
+      doc.text("Faculty Payout Ledger", 14, afterSpecY);
+
+      autoTable(doc, {
+        startY: afterSpecY + 4,
+        head: [["Date", "Specialist", "Method", "Reference", "Notes", "Amount"]],
+        body:
+          payouts.length > 0
+            ? [
+                ...payouts.map((p) => [
+                  format(new Date(p.paidAt), "dd MMM yyyy"),
+                  p.specialistName,
+                  p.method,
+                  p.reference || "-",
+                  p.notes || "-",
+                  formatRs(p.amount),
+                ]),
+                ["TOTAL PAID OUT", "", "", "", "", formatRs(summary.totalPaidOut)],
+              ]
+            : [["No manual payout ledger records in this period", "", "", "", "", "-"]],
+        theme: "grid",
+        headStyles: { fillColor: [180, 83, 9] },
+        styles: { fontSize: 8 },
+      });
+
+      doc.save(`My_Lantern_Accounting_${format(new Date(), "yyyyMMdd")}.pdf`);
+      toast.success("Accounting report PDF downloaded");
+    } catch (err) {
+      console.error("Failed to generate accounting PDF:", err);
+      toast.error("Failed to generate PDF");
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Header & Controls */}
@@ -212,6 +419,22 @@ export function AccountingClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={downloadFacultyPayoutPdf}
+            className="border-amber-200 text-amber-800 hover:bg-amber-50"
+          >
+            <Download className="w-4 h-4 mr-1.5" />
+            Faculty Payout PDF
+          </Button>
+          <Button
+            variant="outline"
+            onClick={downloadFullAccountingPdf}
+            className="border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+          >
+            <Download className="w-4 h-4 mr-1.5" />
+            Download Full PDF
+          </Button>
           <Button
             onClick={() => openPayoutForSpecialist()}
             className="bg-[#047857] hover:bg-[#065F46] text-white"
@@ -454,14 +677,26 @@ export function AccountingClient({
 
       {/* Specialist Payout Ledger */}
       <Card className="border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-white">
-        <CardHeader className="border-b border-slate-100 bg-slate-50/50 px-6 py-4 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-slate-100 bg-slate-50/50 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <CardTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-[#047857]" />
             Money Given to Specialists (Payout Ledger)
           </CardTitle>
-          <span className="text-xs text-slate-500">
-            Showing {payouts.length} payout record{payouts.length === 1 ? "" : "s"}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-slate-500">
+              Showing {payouts.length} payout record{payouts.length === 1 ? "" : "s"}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={downloadFacultyPayoutPdf}
+              className="h-8 text-xs border-amber-200 text-amber-800 hover:bg-amber-50"
+            >
+              <Download className="w-3.5 h-3.5 mr-1" />
+              Download Payout PDF
+            </Button>
+          </div>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">

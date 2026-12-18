@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import {
   Plus,
   Search,
@@ -16,6 +18,7 @@ import {
   Clock,
   Sparkles,
   Calendar,
+  Download,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -217,6 +220,75 @@ export function CrmClient({ initialLeads }: { initialLeads: any[] }) {
     (l) => l.status === "BOOKED" || l.status === "CONVERTED"
   ).length;
 
+  const downloadCrmPdf = () => {
+    try {
+      const doc = new jsPDF("landscape");
+      doc.setFontSize(18);
+      doc.setTextColor(4, 120, 87);
+      doc.text("My Lantern - CRM & Leads Report", 14, 18);
+
+      doc.setFontSize(10);
+      doc.setTextColor(90, 90, 90);
+      doc.text(
+        `Status Filter: ${statusFilter}${search ? ` | Search: "${search}"` : ""} | Total Shown: ${filteredLeads.length}`,
+        14,
+        25
+      );
+      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+
+      autoTable(doc, {
+        startY: 36,
+        head: [["Summary", "Count"]],
+        body: [
+          ["Total Leads (All)", String(leads.length)],
+          ["New Leads", String(newCount)],
+          ["Contacted / Follow Up", String(activeCount)],
+          ["Booked / Converted", String(convertedCount)],
+          ["Filtered Rows Exported", String(filteredLeads.length)],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 8.5 },
+        tableWidth: 110,
+      });
+
+      const afterSummaryY = (doc as any).lastAutoTable.finalY + 8;
+      doc.setFontSize(12);
+      doc.setTextColor(28, 25, 23);
+      doc.text("Leads Directory", 14, afterSummaryY);
+
+      autoTable(doc, {
+        startY: afterSummaryY + 4,
+        head: [["Name", "Phone", "Email", "Child", "Interest", "Source", "Follow-Up", "Owner", "Status", "Notes", "Created"]],
+        body:
+          filteredLeads.length > 0
+            ? filteredLeads.map((l) => [
+                l.name,
+                l.phone,
+                l.email || "-",
+                l.childName ? `${l.childName}${l.childAge ? ` (${l.childAge}y)` : ""}` : "-",
+                l.interest || "-",
+                l.source || "-",
+                l.followUpDate ? format(new Date(l.followUpDate), "dd MMM yyyy") : "-",
+                l.assignedToName || "-",
+                LEAD_STATUSES.find((s) => s.value === l.status)?.label || l.status,
+                l.notes || "-",
+                format(new Date(l.createdAt), "dd MMM yyyy"),
+              ])
+            : [["No leads match the selected filter", "", "", "", "", "", "", "", "", "", ""]],
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] },
+        styles: { fontSize: 7.5 },
+      });
+
+      doc.save(`My_Lantern_CRM_Leads_${format(new Date(), "yyyyMMdd")}.pdf`);
+      toast.success("CRM leads PDF downloaded");
+    } catch (err) {
+      console.error("Failed to generate CRM PDF:", err);
+      toast.error("Failed to generate PDF");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -228,13 +300,23 @@ export function CrmClient({ initialLeads }: { initialLeads: any[] }) {
             Track walk-in, phone, WhatsApp, and online enquiries from lead to booking.
           </p>
         </div>
-        <Button
-          onClick={openAddModal}
-          className="bg-[#047857] hover:bg-[#065F46] text-white"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Add Lead
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={downloadCrmPdf}
+            className="border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+          >
+            <Download className="w-4 h-4 mr-1.5" />
+            Download PDF
+          </Button>
+          <Button
+            onClick={openAddModal}
+            className="bg-[#047857] hover:bg-[#065F46] text-white"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Lead
+          </Button>
+        </div>
       </div>
 
       {/* KPI Strip */}
