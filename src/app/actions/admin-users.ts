@@ -36,6 +36,110 @@ export async function getUsers() {
   return users;
 }
 
+export async function createAdminUser(data: {
+  name: string;
+  email: string;
+  password: string;
+  role: string;
+}) {
+  const session = await getServerSession(authOptions);
+  const currentRole = session?.user?.role;
+  if (!session || (currentRole !== ROLES.SUPER_ADMIN && currentRole !== ROLES.ADMIN)) {
+    return { error: "Unauthorized: Only Admins can create users." };
+  }
+
+  const name = String(data.name || "").trim();
+  const email = String(data.email || "").trim().toLowerCase();
+  const password = String(data.password || "");
+  const role = String(data.role || ROLES.RECEPTIONIST).trim().toUpperCase();
+
+  if (!name || !email) return { error: "Name and email are required." };
+  if (password.length < 8) return { error: "Password must be at least 8 characters long." };
+  if (role === ROLES.SUPER_ADMIN && currentRole !== ROLES.SUPER_ADMIN) {
+    return { error: "Only Super Admin can create another Super Admin." };
+  }
+  if (!Object.values(ROLES).includes(role)) {
+    return { error: "Invalid role selected." };
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    return { error: "A user with this email already exists." };
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 12);
+  const created = await prisma.user.create({
+    data: {
+      name,
+      email,
+      password: hashedPassword,
+      role,
+      passwordChangedAt: new Date(),
+      passwordChangedBy: currentRole,
+      resetRequired: false,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      createdAt: true,
+      passwordChangedAt: true,
+      passwordChangedBy: true,
+      resetRequired: true,
+    },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      userId: session.user.id,
+      action: "USER_CREATED",
+      entity: "User",
+      entityId: created.id,
+      details: `Created user ${email} with role ${role}`,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return { success: true, user: created };
+}
+
+export async function updateUserRole(userId: string, newRole: string) {
+  const session = await getServerSession(authOptions);
+  const currentRole = session?.user?.role;
+  if (!session || (currentRole !== ROLES.SUPER_ADMIN && currentRole !== ROLES.ADMIN)) {
+    return { error: "Unauthorized" };
+  }
+  if (session.user.id === userId) {
+    return { error: "Cannot change your own role." };
+  }
+  if (newRole === ROLES.SUPER_ADMIN && currentRole !== ROLES.SUPER_ADMIN) {
+    return { error: "Only Super Admin can assign Super Admin role." };
+  }
+  if (!Object.values(ROLES).includes(newRole)) {
+    return { error: "Invalid role." };
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { role: newRole },
+    select: { id: true, role: true },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      userId: session.user.id,
+      action: "USER_ROLE_UPDATED",
+      entity: "User",
+      entityId: userId,
+      details: `Role changed to ${newRole}`,
+    },
+  });
+
+  revalidatePath("/admin/users");
+  return { success: true, user: updated };
+}
+
 export async function resetUserPassword(userId: string, newPasswordStr: string) {
   const session = await getServerSession(authOptions);
   

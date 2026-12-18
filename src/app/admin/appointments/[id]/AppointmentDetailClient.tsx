@@ -16,6 +16,7 @@ import {
   syncAppointmentPaymentStatus,
   updateAppointmentFee,
   updateAppointmentSpecialistPayout,
+  updateAppointmentDetails,
   deletePayment
 } from "@/app/actions/admin-appointments";
 import { generateInvoice, sendInvoiceEmail } from "@/app/actions/admin-invoices";
@@ -52,6 +53,31 @@ export function AppointmentDetailClient({ appointment, specialists, isAdmin }: a
       : appointment.specialist?.payoutAmount ?? 0
   );
   const [payoutLoading, setPayoutLoading] = useState(false);
+
+  const [editApptOpen, setEditApptOpen] = useState(false);
+  const [editApptLoading, setEditApptLoading] = useState(false);
+  const [editApptForm, setEditApptForm] = useState({
+    specialistId: appointment.specialistId || "",
+    date: new Date(appointment.date).toISOString().slice(0, 10),
+    startTime: appointment.startTime || "10:00",
+    endTime: appointment.endTime || "11:00",
+    status: appointment.status || "CONFIRMED",
+    reason: appointment.reason || "",
+    additionalInfo: appointment.additionalInfo || "",
+  });
+
+  const handleSaveAppointmentDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditApptLoading(true);
+    const res = await updateAppointmentDetails(appointment.id, editApptForm);
+    setEditApptLoading(false);
+    if (res.error) toast.error(res.error);
+    else {
+      toast.success("Appointment details updated");
+      setEditApptOpen(false);
+      setTimeout(() => window.location.reload(), 500);
+    }
+  };
 
   const handleUpdatePaymentStatus = async () => {
     setStatusLoading(true);
@@ -277,7 +303,19 @@ My Lantern — Child & Family Consultation Centre
           <h1 className="text-3xl font-bold text-slate-900">Appointment Details</h1>
           <p className="text-slate-500">ID: {appointment.id}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setEditApptOpen(true)}
+              className="h-8 text-xs border-slate-200 text-slate-700"
+            >
+              <Edit className="w-3.5 h-3.5 mr-1.5" />
+              Edit Appointment
+            </Button>
+          )}
           <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
             appointment.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' :
             appointment.status === 'CANCELLED' ? 'bg-rose-100 text-rose-800' :
@@ -887,6 +925,105 @@ My Lantern — Child & Family Consultation Centre
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* EDIT APPOINTMENT DIALOG */}
+      <Dialog open={editApptOpen} onOpenChange={setEditApptOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="w-4 h-4 text-[#047857]" />
+              Edit Appointment Details
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveAppointmentDetails} className="space-y-4 py-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-600">Specialist *</Label>
+                <select
+                  required
+                  value={editApptForm.specialistId}
+                  onChange={(e) => setEditApptForm({ ...editApptForm, specialistId: e.target.value })}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                >
+                  {specialists.map((s: any) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.designation})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-600">Status *</Label>
+                <select
+                  value={editApptForm.status}
+                  onChange={(e) => setEditApptForm({ ...editApptForm, status: e.target.value })}
+                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+                >
+                  <option value="CONFIRMED">CONFIRMED</option>
+                  <option value="COMPLETED">COMPLETED</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="CANCELLED">CANCELLED</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-600">Date *</Label>
+                <Input
+                  type="date"
+                  required
+                  value={editApptForm.date}
+                  onChange={(e) => setEditApptForm({ ...editApptForm, date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-600">Start Time *</Label>
+                <Input
+                  type="time"
+                  required
+                  value={editApptForm.startTime}
+                  onChange={(e) => setEditApptForm({ ...editApptForm, startTime: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-600">End Time</Label>
+                <Input
+                  type="time"
+                  value={editApptForm.endTime}
+                  onChange={(e) => setEditApptForm({ ...editApptForm, endTime: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Reason for Consultation</Label>
+              <Input
+                value={editApptForm.reason}
+                onChange={(e) => setEditApptForm({ ...editApptForm, reason: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-600">Additional Notes</Label>
+              <Input
+                value={editApptForm.additionalInfo}
+                onChange={(e) => setEditApptForm({ ...editApptForm, additionalInfo: e.target.value })}
+                placeholder="Optional notes"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditApptOpen(false)} className="flex-1" disabled={editApptLoading}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={editApptLoading} className="flex-1 bg-[#047857] hover:bg-[#065F46] text-white font-medium">
+                {editApptLoading ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

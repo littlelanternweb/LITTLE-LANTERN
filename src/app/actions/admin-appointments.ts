@@ -956,3 +956,62 @@ export async function updateAppointmentSpecialistPayout(appointmentId: string, n
     return { error: error?.message || "Failed to update specialist payout." };
   }
 }
+
+/**
+ * Edit core appointment details (specialist, date, time, status, reason, additional notes)
+ */
+export async function updateAppointmentDetails(
+  appointmentId: string,
+  data: {
+    specialistId?: string;
+    childId?: string;
+    date?: string;
+    startTime?: string;
+    endTime?: string;
+    status?: string;
+    reason?: string;
+    additionalInfo?: string | null;
+  }
+) {
+  const session = await getServerSession(authOptions);
+  const role = (session?.user as any)?.role;
+  if (!session || role === "FACULTY" || !hasPermission(role, PERMISSIONS.APPOINTMENTS_MANAGE)) {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const updateData: any = {};
+    if (data.specialistId) updateData.specialistId = data.specialistId;
+    if (data.childId) updateData.childId = data.childId;
+    if (data.date) updateData.date = new Date(data.date);
+    if (data.startTime) {
+      updateData.startTime = data.startTime;
+      if (!data.endTime) {
+        updateData.endTime = addMinutes(new Date(`1970-01-01T${data.startTime}:00`), 60)
+          .toTimeString()
+          .substring(0, 5);
+      }
+    }
+    if (data.endTime) updateData.endTime = data.endTime;
+    if (data.status) updateData.status = data.status;
+    if (data.reason !== undefined) updateData.reason = data.reason.trim() || "General Consultation";
+    if (data.additionalInfo !== undefined) updateData.additionalInfo = data.additionalInfo?.trim() || null;
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointmentId },
+      data: updateData,
+    });
+
+    await logActivity("APPOINTMENT_UPDATED", appointmentId, `Updated details (${updated.status}, ${updated.startTime})`);
+
+    revalidatePath(`/admin/appointments/${appointmentId}`);
+    revalidatePath("/admin/appointments");
+    revalidatePath("/admin/accounting");
+    revalidatePath("/admin");
+
+    return { success: true, appointment: updated };
+  } catch (error: any) {
+    console.error("Failed to update appointment details:", error);
+    return { error: error?.message || "Failed to update appointment." };
+  }
+}

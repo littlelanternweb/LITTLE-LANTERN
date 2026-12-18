@@ -1,10 +1,56 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 
 export async function POST(request: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as any)?.role;
+    if (
+      !session ||
+      role === "FACULTY" ||
+      (role !== "SUPER_ADMIN" && role !== "ADMIN" && !hasPermission(role, PERMISSIONS.APPOINTMENTS_MANAGE))
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
+
+    let customerId = body.customerId;
+    let childId = body.childId;
+
+    // Allow creating a new customer & child inline if customerId is omitted
+    if (!customerId && body.newCustomer?.parentName && body.newCustomer?.phone) {
+      const normalizedEmail =
+        typeof body.newCustomer.email === "string" && body.newCustomer.email.trim() !== ""
+          ? body.newCustomer.email.trim().toLowerCase()
+          : null;
+      const createdCustomer = await prisma.customer.create({
+        data: {
+          name: String(body.newCustomer.parentName).trim(),
+          email: normalizedEmail,
+          phone: String(body.newCustomer.phone).trim(),
+          children: {
+            create: {
+              name: String(body.newCustomer.childName || body.newCustomer.parentName).trim(),
+              age: parseInt(body.newCustomer.age, 10) || 0,
+              gender: body.newCustomer.gender || "Male",
+              relationship: body.newCustomer.relationship || "Parent",
+            },
+          },
+        },
+        include: { children: true },
+      });
+      customerId = createdCustomer.id;
+      childId = createdCustomer.children[0]?.id;
+    }
+
+    if (!customerId || !childId || !body.specialistId || !body.date || !body.time) {
+      return NextResponse.json({ error: "Customer, child, specialist, date, and time are required." }, { status: 400 });
+    }
     
     // Convert date and time
     const appointmentDate = new Date(body.date);
@@ -72,8 +118,8 @@ export async function POST(request: Request) {
     // Create Appointment with totalAmount and fee details properly populated
     const appointment = await prisma.appointment.create({
       data: {
-        customerId: body.customerId,
-        childId: body.childId,
+        customerId,
+        childId,
         specialistId: body.specialistId,
         date: appointmentDate,
         startTime: body.time,

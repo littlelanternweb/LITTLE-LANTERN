@@ -362,3 +362,21 @@ model SpecialistPayout {
   recordedBy   String?
   createdAt    DateTime   @default(now())
 }
+
+model Lead {
+  id             String    @id @default(cuid())
+  name           String
+  phone          String
+  email          String?
+  childName      String?
+  childAge       Int?
+  interest       String    @default("Consultation")
+  source         String    @default("Walk-In")
+  status         String    @default("NEW") // NEW, CONTACTED, FOLLOW_UP, BOOKED, CONVERTED, LOST
+  followUpDate   DateTime?
+  notes          String?
+  assignedToName String?
+  createdByName  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}

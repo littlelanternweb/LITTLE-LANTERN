@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ArrowLeft, Edit, Plus, Trash2, Calendar, FileText, CreditCard, Save, X } from "lucide-react";
 import Link from "next/link";
 import { addCustomerNote, deleteCustomerNote, updateCustomerNote } from "@/app/actions/admin-customers";
@@ -12,10 +15,63 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { toast } from "sonner";
 
 export function CustomerDetailClient({ customer }: { customer: any }) {
+  const router = useRouter();
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
   const [editingNote, setEditingNote] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: customer.name || "",
+    phone: customer.phone || "",
+    email: customer.email || "",
+    children: (customer.children || []).map((ch: any) => ({
+      id: ch.id,
+      name: ch.name || "",
+      age: ch.age ?? "",
+      gender: ch.gender || "Male",
+      relationship: ch.relationship || "Parent",
+    })),
+    newChildName: "",
+    newChildAge: "",
+    newChildGender: "Male",
+  });
+
+  const handleSaveCustomerEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const payload: any = {
+        name: editForm.name,
+        phone: editForm.phone,
+        email: editForm.email,
+        children: editForm.children,
+      };
+      if (editForm.newChildName.trim()) {
+        payload.newChild = {
+          name: editForm.newChildName.trim(),
+          age: editForm.newChildAge,
+          gender: editForm.newChildGender,
+          relationship: "Parent",
+        };
+      }
+      const res = await fetch(`/api/admin/customers/${customer.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update customer");
+      toast.success("Customer updated successfully");
+      setIsEditOpen(false);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update customer");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSaveNote = async () => {
     if (!noteText.trim()) return;
@@ -73,10 +129,13 @@ export function CustomerDetailClient({ customer }: { customer: any }) {
         {/* Left Column: Customer & Child Info */}
         <div className="space-y-6">
           <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4">
-              <CardTitle className="text-lg flex justify-between items-center">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4 flex flex-row items-center justify-between">
+              <CardTitle className="text-lg">
                 Customer Information
               </CardTitle>
+              <Button size="sm" variant="outline" onClick={() => setIsEditOpen(true)} className="h-8 text-xs">
+                <Edit className="w-3.5 h-3.5 mr-1" /> Edit
+              </Button>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
               <div><p className="text-sm text-slate-500">Name</p><p className="font-medium">{customer.name}</p></div>
@@ -265,6 +324,106 @@ export function CustomerDetailClient({ customer }: { customer: any }) {
               {isSubmitting ? "Saving..." : "Save Note"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Customer & Children</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveCustomerEdit} className="space-y-4 py-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Parent Name *</Label>
+                <Input required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label>Phone *</Label>
+                <Input required value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+              </div>
+              <div className="sm:col-span-2 space-y-1">
+                <Label>Email (Optional)</Label>
+                <Input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Optional email" />
+              </div>
+            </div>
+
+            {editForm.children.length > 0 && (
+              <div className="space-y-2 pt-3 border-t border-slate-100">
+                <Label className="text-xs font-semibold uppercase text-slate-500">Existing Children</Label>
+                {editForm.children.map((ch: any, idx: number) => (
+                  <div key={ch.id} className="grid grid-cols-3 gap-2">
+                    <Input
+                      required
+                      value={ch.name}
+                      onChange={(e) => {
+                        const next = [...editForm.children];
+                        next[idx] = { ...ch, name: e.target.value };
+                        setEditForm({ ...editForm, children: next });
+                      }}
+                      placeholder="Child name"
+                    />
+                    <Input
+                      type="number"
+                      value={ch.age}
+                      onChange={(e) => {
+                        const next = [...editForm.children];
+                        next[idx] = { ...ch, age: e.target.value };
+                        setEditForm({ ...editForm, children: next });
+                      }}
+                      placeholder="Age"
+                    />
+                    <select
+                      value={ch.gender}
+                      onChange={(e) => {
+                        const next = [...editForm.children];
+                        next[idx] = { ...ch, gender: e.target.value };
+                        setEditForm({ ...editForm, children: next });
+                      }}
+                      className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-2 pt-3 border-t border-slate-100">
+              <Label className="text-xs font-semibold uppercase text-slate-500">Add Another Child (Optional)</Label>
+              <div className="grid grid-cols-3 gap-2">
+                <Input
+                  value={editForm.newChildName}
+                  onChange={(e) => setEditForm({ ...editForm, newChildName: e.target.value })}
+                  placeholder="Child name"
+                />
+                <Input
+                  type="number"
+                  value={editForm.newChildAge}
+                  onChange={(e) => setEditForm({ ...editForm, newChildAge: e.target.value })}
+                  placeholder="Age"
+                />
+                <select
+                  value={editForm.newChildGender}
+                  onChange={(e) => setEditForm({ ...editForm, newChildGender: e.target.value })}
+                  className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)} disabled={isSubmitting}>Cancel</Button>
+              <Button type="submit" disabled={isSubmitting} className="bg-[#047857] hover:bg-[#065F46] text-white">
+                {isSubmitting ? "Saving..." : "Save Customer"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

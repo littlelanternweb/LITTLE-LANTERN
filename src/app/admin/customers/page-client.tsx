@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Eye, Mail, Phone, Plus, Calendar, Trash2 } from "lucide-react";
+import { Search, Eye, Mail, Phone, Plus, Calendar, Trash2, Edit } from "lucide-react";
 import { formatISTDateInput } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -14,6 +14,17 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
   const router = useRouter();
   const [customers, setCustomers] = useState(initialCustomers);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [isEditCustomerOpen, setIsEditCustomerOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<any>(null);
+  const [editCForm, setEditCForm] = useState<any>({
+    name: "",
+    phone: "",
+    email: "",
+    children: [],
+    newChildName: "",
+    newChildAge: "",
+    newChildGender: "Male",
+  });
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [search, setSearch] = useState("");
@@ -129,6 +140,63 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
     setIsBookOpen(true);
   };
 
+  const openEditCustomer = (customer: any) => {
+    setEditingCustomer(customer);
+    setEditCForm({
+      name: customer.name || "",
+      phone: customer.phone || "",
+      email: customer.email || "",
+      children: (customer.children || []).map((ch: any) => ({
+        id: ch.id,
+        name: ch.name || "",
+        age: ch.age ?? "",
+        gender: ch.gender || "Male",
+        relationship: ch.relationship || "Parent",
+      })),
+      newChildName: "",
+      newChildAge: "",
+      newChildGender: "Male",
+    });
+    setIsEditCustomerOpen(true);
+  };
+
+  const handleEditCustomerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCustomer) return;
+    setIsSubmitting(true);
+    try {
+      const payload: any = {
+        name: editCForm.name,
+        phone: editCForm.phone,
+        email: editCForm.email,
+        children: editCForm.children,
+      };
+      if (editCForm.newChildName.trim()) {
+        payload.newChild = {
+          name: editCForm.newChildName.trim(),
+          age: editCForm.newChildAge,
+          gender: editCForm.newChildGender,
+          relationship: "Parent",
+        };
+      }
+      const res = await fetch(`/api/admin/customers/${editingCustomer.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update customer");
+      setCustomers(customers.map((c) => (c.id === data.id ? data : c)));
+      toast.success("Customer updated successfully");
+      setIsEditCustomerOpen(false);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update customer");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <>
       <Card className="border-slate-100 shadow-sm">
@@ -189,6 +257,9 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
                     <td className="px-6 py-4 text-right">
                       <Button onClick={() => openBookModal(customer)} variant="outline" size="sm" className="mr-2 border-[#00A693] text-[#047857] hover:bg-[#F0FDF4]">
                         <Calendar className="w-4 h-4 mr-1.5" /> Book
+                      </Button>
+                      <Button onClick={() => openEditCustomer(customer)} variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-900" title="Edit Customer">
+                        <Edit className="w-4 h-4" />
                       </Button>
                       <Button asChild variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-900">
                         <Link href={`/admin/customers/${customer.id}`}>
@@ -410,6 +481,114 @@ export function CustomersClient({ initialCustomers, specialists }: { initialCust
               <div className="pt-4 flex justify-end gap-3 border-t border-slate-100 mt-6">
                 <Button type="button" variant="outline" onClick={() => setIsBookOpen(false)}>Cancel</Button>
                 <Button type="submit" disabled={isSubmitting} className="bg-[#047857] hover:bg-[#065F46] text-white">Confirm Booking</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT CUSTOMER MODAL */}
+      {isEditCustomerOpen && editingCustomer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-900">Edit Customer Details</h2>
+              <button onClick={() => setIsEditCustomerOpen(false)} className="text-slate-400 hover:text-slate-600">×</button>
+            </div>
+            <form onSubmit={handleEditCustomerSubmit} className="p-6 overflow-y-auto space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-700">Parent Name *</label>
+                  <input required type="text" value={editCForm.name} onChange={(e) => setEditCForm({ ...editCForm, name: e.target.value })} className="w-full px-3 py-2 border rounded-md" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-slate-700">Phone *</label>
+                  <input required type="text" value={editCForm.phone} onChange={(e) => setEditCForm({ ...editCForm, phone: e.target.value })} className="w-full px-3 py-2 border rounded-md" />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-sm font-medium mb-1 text-slate-700">Email (Optional)</label>
+                  <input type="email" value={editCForm.email} onChange={(e) => setEditCForm({ ...editCForm, email: e.target.value })} placeholder="Optional email address" className="w-full px-3 py-2 border rounded-md" />
+                </div>
+              </div>
+
+              {editCForm.children.length > 0 && (
+                <div className="space-y-3 pt-3 border-t border-slate-100">
+                  <h3 className="text-xs font-semibold uppercase text-slate-500">Children</h3>
+                  {editCForm.children.map((ch: any, idx: number) => (
+                    <div key={ch.id} className="grid grid-cols-3 gap-2">
+                      <input
+                        required
+                        type="text"
+                        value={ch.name}
+                        onChange={(e) => {
+                          const next = [...editCForm.children];
+                          next[idx] = { ...ch, name: e.target.value };
+                          setEditCForm({ ...editCForm, children: next });
+                        }}
+                        placeholder="Child name"
+                        className="px-3 py-2 border rounded-md text-sm"
+                      />
+                      <input
+                        type="number"
+                        value={ch.age}
+                        onChange={(e) => {
+                          const next = [...editCForm.children];
+                          next[idx] = { ...ch, age: e.target.value };
+                          setEditCForm({ ...editCForm, children: next });
+                        }}
+                        placeholder="Age"
+                        className="px-3 py-2 border rounded-md text-sm"
+                      />
+                      <select
+                        value={ch.gender}
+                        onChange={(e) => {
+                          const next = [...editCForm.children];
+                          next[idx] = { ...ch, gender: e.target.value };
+                          setEditCForm({ ...editCForm, children: next });
+                        }}
+                        className="px-3 py-2 border rounded-md text-sm"
+                      >
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-3 border-t border-slate-100">
+                <h3 className="text-xs font-semibold uppercase text-slate-500">Add Another Child (Optional)</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={editCForm.newChildName}
+                    onChange={(e) => setEditCForm({ ...editCForm, newChildName: e.target.value })}
+                    placeholder="Child name"
+                    className="px-3 py-2 border rounded-md text-sm"
+                  />
+                  <input
+                    type="number"
+                    value={editCForm.newChildAge}
+                    onChange={(e) => setEditCForm({ ...editCForm, newChildAge: e.target.value })}
+                    placeholder="Age"
+                    className="px-3 py-2 border rounded-md text-sm"
+                  />
+                  <select
+                    value={editCForm.newChildGender}
+                    onChange={(e) => setEditCForm({ ...editCForm, newChildGender: e.target.value })}
+                    className="px-3 py-2 border rounded-md text-sm"
+                  >
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3 border-t border-slate-100">
+                <Button type="button" variant="outline" onClick={() => setIsEditCustomerOpen(false)}>Cancel</Button>
+                <Button type="submit" disabled={isSubmitting} className="bg-[#047857] hover:bg-[#065F46] text-white">Save Changes</Button>
               </div>
             </form>
           </div>

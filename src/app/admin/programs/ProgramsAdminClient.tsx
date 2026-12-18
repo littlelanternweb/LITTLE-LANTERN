@@ -25,7 +25,7 @@ import {
   Building2,
 } from "lucide-react";
 
-const CATEGORIES = ["Workshop", "Camp", "Group Session", "Parent Program", "Child Program", "Training"];
+const CATEGORIES = ["Workshop", "Webinar", "Counselling", "Camp", "Group Session", "Parent Program", "Child Program", "Training"];
 const MODES = ["In-Person", "Online", "Hybrid"];
 
 function toDateInputValue(iso?: string | null) {

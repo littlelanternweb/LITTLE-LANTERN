@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 
 export async function POST(request: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as any)?.role;
+    if (!session || (role !== "SUPER_ADMIN" && role !== "ADMIN" && !hasPermission(role, PERMISSIONS.CUSTOMERS_MANAGE))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     
     const normalizedEmail =
@@ -13,15 +23,15 @@ export async function POST(request: Request) {
     // Create customer and child
     const customer = await prisma.customer.create({
       data: {
-        name: body.parentName,
+        name: String(body.parentName || "").trim(),
         email: normalizedEmail,
-        phone: body.phone,
+        phone: String(body.phone || "").trim(),
         children: {
           create: {
-            name: body.childName,
-            age: parseInt(body.age) || 0,
-            gender: body.gender,
-            relationship: body.relationship,
+            name: String(body.childName || "").trim(),
+            age: parseInt(body.age, 10) || 0,
+            gender: body.gender || "Male",
+            relationship: body.relationship || "Parent",
           }
         }
       },
@@ -33,6 +43,8 @@ export async function POST(request: Request) {
       }
     });
 
+    revalidatePath("/admin/customers");
+    revalidatePath("/admin/appointments");
     return NextResponse.json(customer);
   } catch (error: any) {
     console.error("Failed to create customer:", error);

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { AppointmentActions } from "@/components/admin/AppointmentActions";
 import { AppointmentFilters } from "@/components/admin/AppointmentFilters";
 import { AppointmentSearch } from "@/components/admin/AppointmentSearch";
+import { NewAppointmentButton } from "@/components/admin/NewAppointmentButton";
 import { getServerSession } from "next-auth";
 import { getISTDayRange } from "@/lib/utils";
 import { authOptions } from "@/lib/auth";
@@ -47,29 +48,44 @@ export default async function AdminAppointments(props: { searchParams: Promise<{
     };
   }
 
-  const appointments = await prisma.appointment.findMany({
-    where: {
-      ...(statusFilter ? { status: statusFilter } : { status: { not: "PENDING" } }),
-      ...dateQuery,
-      ...(query ? {
-        OR: [
-          { id: { contains: query } },
-          { customer: { name: { contains: query } } },
-          { customer: { email: { contains: query } } },
-          { child: { name: { contains: query } } }
-        ]
-      } : {})
-    },
-    include: {
-      customer: true,
-      child: true,
-      specialist: {
-        select: { id: true, name: true, designation: true, category: true, consultationFee: true, advanceAmount: true }
+  const [appointments, customers, specialists] = await Promise.all([
+    prisma.appointment.findMany({
+      where: {
+        ...(statusFilter ? { status: statusFilter } : { status: { not: "PENDING" } }),
+        ...dateQuery,
+        ...(query ? {
+          OR: [
+            { id: { contains: query } },
+            { customer: { name: { contains: query } } },
+            { customer: { email: { contains: query } } },
+            { child: { name: { contains: query } } }
+          ]
+        } : {})
       },
-      payment: true
-    },
-    orderBy: { date: 'desc' }
-  });
+      include: {
+        customer: true,
+        child: true,
+        specialist: {
+          select: { id: true, name: true, designation: true, category: true, consultationFee: true, advanceAmount: true }
+        },
+        payment: true
+      },
+      orderBy: { date: 'desc' }
+    }),
+    permissions.canManage
+      ? prisma.customer.findMany({
+          select: { id: true, name: true, phone: true, children: { select: { id: true, name: true, age: true } } },
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve([]),
+    permissions.canManage
+      ? prisma.specialist.findMany({
+          where: { isActive: true },
+          select: { id: true, name: true, consultationFee: true, payoutAmount: true },
+          orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+        })
+      : Promise.resolve([]),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -78,6 +94,9 @@ export default async function AdminAppointments(props: { searchParams: Promise<{
           <h1 className="text-3xl font-display font-medium text-[#1C1917]">Appointments</h1>
           <p className="text-[#78716C] mt-1 font-light">Manage all bookings and schedules across the centre.</p>
         </div>
+        {permissions.canManage && (
+          <NewAppointmentButton customers={customers} specialists={specialists} />
+        )}
       </div>
 
       <Card className="border-[#F5F5F4] shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden bg-white">

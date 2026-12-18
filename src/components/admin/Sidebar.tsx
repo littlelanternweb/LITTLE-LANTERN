@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles, Calculator } from "lucide-react";
+import { Calendar, Users, Briefcase, LogOut, LayoutDashboard, UserCircle, CreditCard, BarChart, Mail, Menu, X, Settings, Image as ImageIcon, Sparkles, Calculator, ClipboardList } from "lucide-react";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -20,6 +20,7 @@ export function AdminSidebar({ session }: { session: any }) {
     { name: "Programs", href: "/admin/programs", icon: Sparkles, permission: PERMISSIONS.PROGRAMS_VIEW },
     { name: "Specialists", href: "/admin/specialists", icon: Users, permission: PERMISSIONS.SPECIALISTS_VIEW },
     { name: "Customers", href: "/admin/customers", icon: UserCircle, permission: PERMISSIONS.CUSTOMERS_VIEW },
+    { name: "CRM / Leads", href: "/admin/crm", icon: ClipboardList, permission: PERMISSIONS.CRM_VIEW },
     { name: "Payments", href: "/admin/payments", icon: CreditCard, permission: PERMISSIONS.PAYMENTS_VIEW },
     { name: "Job Openings", href: "/admin/openings", icon: Briefcase, permission: PERMISSIONS.APPLICATIONS_VIEW },
     { name: "Applications", href: "/admin/jobs", icon: Users, permission: PERMISSIONS.APPLICATIONS_VIEW },

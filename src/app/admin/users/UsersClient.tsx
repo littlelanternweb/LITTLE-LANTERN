@@ -7,16 +7,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROLES } from "@/lib/permissions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ShieldCheck, ShieldAlert, KeyRound, CheckCircle2, Lock, Trash2 } from "lucide-react";
-import { resetUserPassword, deleteUser } from "@/app/actions/admin-users";
+import { ShieldCheck, ShieldAlert, KeyRound, CheckCircle2, Lock, Trash2, UserPlus } from "lucide-react";
+import { resetUserPassword, deleteUser, createAdminUser, updateUserRole } from "@/app/actions/admin-users";
 import { toast } from "sonner";
+
+const ROLE_OPTIONS = [
+  { value: ROLES.RECEPTIONIST, label: "Desk Admin (Appointments, Customers, Programs, CRM)" },
+  { value: ROLES.MANAGER, label: "Manager (Desk + Specialists & Reports)" },
+  { value: ROLES.ADMIN, label: "Admin (Full Access except Super Admin Accounting)" },
+  { value: ROLES.HR, label: "HR (Applications & Openings)" },
+  { value: ROLES.FINANCE, label: "Finance (Payments & Reports)" },
+  { value: ROLES.SUPER_ADMIN, label: "Super Admin (Full Access + Accounting)" },
+];
 
 export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: any[], currentUserRole: string }) {
   const [users, setUsers] = useState(initialUsers);
   const [searchTerm, setSearchTerm] = useState("");
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [createForm, setCreateForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: ROLES.RECEPTIONIST,
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const filteredUsers = users.filter(u => 
@@ -60,6 +76,46 @@ export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: a
     }
   };
 
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (createForm.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const res = await createAdminUser(createForm);
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      if (res.user) {
+        setUsers([res.user, ...users]);
+      }
+      toast.success("Admin user created successfully.");
+      setAddModalOpen(false);
+      setCreateForm({ name: "", email: "", password: "", role: ROLES.RECEPTIONIST });
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to create user");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, newRole: string) => {
+    try {
+      const res = await updateUserRole(userId, newRole);
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
+      toast.success("User role updated.");
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to update role");
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this user? This is a permanent action.")) return;
     try {
@@ -76,13 +132,22 @@ export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: a
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-[#F5F5F4] shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-white p-4 rounded-2xl border border-[#F5F5F4] shadow-sm">
         <Input 
           placeholder="Search users..." 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="max-w-md bg-slate-50 border-slate-200"
         />
+        {(currentUserRole === ROLES.SUPER_ADMIN || currentUserRole === ROLES.ADMIN) && (
+          <Button
+            onClick={() => setAddModalOpen(true)}
+            className="bg-[#047857] hover:bg-[#065F46] text-white"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Add Staff / Admin User
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4">
@@ -131,7 +196,21 @@ export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: a
                   </div>
                   
                   {(currentUserRole === ROLES.SUPER_ADMIN || currentUserRole === ROLES.ADMIN) && (
-                    <div className="flex items-center gap-2 mt-2 w-full md:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 mt-2 w-full md:w-auto">
+                      <select
+                        value={user.role}
+                        onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                        aria-label={`Change role for ${user.name}`}
+                        className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700"
+                      >
+                        {ROLE_OPTIONS.filter(
+                          (opt) => opt.value !== ROLES.SUPER_ADMIN || currentUserRole === ROLES.SUPER_ADMIN || user.role === ROLES.SUPER_ADMIN
+                        ).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.value}
+                          </option>
+                        ))}
+                      </select>
                       <Button 
                         variant="outline" 
                         size="sm"
@@ -193,6 +272,77 @@ export function UsersClient({ initialUsers, currentUserRole }: { initialUsers: a
               </Button>
               <Button type="submit" disabled={isSubmitting || newPassword.length < 8}>
                 {isSubmitting ? "Changing..." : "Change Password"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* ADD STAFF / ADMIN USER MODAL */}
+      <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
+        <DialogContent className="sm:max-w-[460px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-[#047857]" />
+              Add Staff / Admin User
+            </DialogTitle>
+            <DialogDescription>
+              Create a new user account with access to appointments, customers, program bookings, and CRM.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateUser} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700">Full Name *</label>
+              <Input
+                required
+                value={createForm.name}
+                onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                placeholder="Enter staff name"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700">Login Email *</label>
+              <Input
+                type="email"
+                required
+                value={createForm.email}
+                onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                placeholder="staff@mylantern.in"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700">Role *</label>
+              <select
+                value={createForm.role}
+                onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
+                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"
+              >
+                {ROLE_OPTIONS.filter(
+                  (opt) => opt.value !== ROLES.SUPER_ADMIN || currentUserRole === ROLES.SUPER_ADMIN
+                ).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-slate-700">Password *</label>
+              <Input
+                type="password"
+                required
+                minLength={8}
+                value={createForm.password}
+                onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                placeholder="Minimum 8 characters"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setAddModalOpen(false)} disabled={isSubmitting}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting} className="bg-[#047857] hover:bg-[#065F46] text-white">
+                {isSubmitting ? "Creating..." : "Create User"}
               </Button>
             </DialogFooter>
           </form>

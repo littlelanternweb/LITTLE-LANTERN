@@ -27,7 +27,7 @@ export interface PublicProgram {
   availableSeats: number;
 }
 
-const CATEGORIES = ["All", "Workshop", "Camp", "Group Session", "Parent Program", "Child Program", "Training"];
+const CATEGORIES = ["All", "Workshop", "Webinar", "Counselling", "Camp", "Group Session", "Parent Program", "Child Program", "Training"];
 
 function formatDateRange(start: string | Date, end?: string | Date | null) {
   const s = new Date(start).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
