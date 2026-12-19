@@ -10,6 +10,8 @@ import Link from "next/link";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { 
   markBalanceReceived, 
   editOfflinePayment, 
@@ -279,6 +281,145 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
 
   const totalRevenue = transactions.reduce((sum: number, t: any) => sum + t.amount, 0);
 
+  const formatRs = (val: number) =>
+    `Rs. ${Math.round(val).toLocaleString("en-IN")}`;
+
+  const downloadPaymentsPdf = () => {
+    try {
+      const doc = new jsPDF("landscape");
+      const isTxView = view === "transactions";
+
+      doc.setFontSize(18);
+      doc.setTextColor(4, 120, 87);
+      doc.text(
+        isTxView
+          ? "My Lantern - Payment Transactions Report"
+          : "My Lantern - Appointment Financials Report",
+        14,
+        18
+      );
+
+      doc.setFontSize(10);
+      doc.setTextColor(90, 90, 90);
+      const filterDesc = isTxView
+        ? `Method: ${methodFilter}${search ? ` | Search: "${search}"` : ""} | Records: ${filteredTransactions.length}`
+        : `Payment Status: ${statusFilter}${search ? ` | Search: "${search}"` : ""} | Records: ${filteredAppointments.length}`;
+      doc.text(filterDesc, 14, 25);
+      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+
+      if (isTxView) {
+        const filteredTotal = filteredTransactions.reduce(
+          (sum: number, t: any) => sum + (t.amount || 0),
+          0
+        );
+
+        autoTable(doc, {
+          startY: 36,
+          head: [["Summary", "Value"]],
+          body: [
+            ["Total Filtered Transactions", String(filteredTransactions.length)],
+            ["Total Filtered Receipts", formatRs(filteredTotal)],
+            ["All Transactions Total", formatRs(totalRevenue)],
+          ],
+          theme: "grid",
+          headStyles: { fillColor: [4, 120, 87] },
+          styles: { fontSize: 8.5 },
+          tableWidth: 120,
+        });
+
+        const startTableY = (doc as any).lastAutoTable.finalY + 8;
+        autoTable(doc, {
+          startY: startTableY,
+          head: [["Tx ID", "Date", "Parent", "Child", "Specialist", "Type", "Method", "Reference", "Amount"]],
+          body:
+            filteredTransactions.length > 0
+              ? [
+                  ...filteredTransactions.map((t: any) => [
+                    t.id.slice(-8).toUpperCase(),
+                    format(new Date(t.date), "dd MMM yyyy"),
+                    t.appointment?.customer?.name || "-",
+                    t.appointment?.child?.name || "-",
+                    t.appointment?.specialist?.name || "-",
+                    t.type || "-",
+                    t.method || "-",
+                    t.reference || "-",
+                    formatRs(t.amount || 0),
+                  ]),
+                  ["TOTAL", "", "", "", "", "", "", "", formatRs(filteredTotal)],
+                ]
+              : [["No transactions match current filter", "", "", "", "", "", "", "", "-"]],
+          theme: "grid",
+          headStyles: { fillColor: [4, 120, 87] },
+          styles: { fontSize: 8 },
+        });
+
+        doc.save(`My_Lantern_Payments_Transactions_${format(new Date(), "yyyyMMdd")}.pdf`);
+      } else {
+        const totalBilled = filteredAppointments.reduce((s: number, a: any) => s + (a.totalAmount || 0), 0);
+        const totalPaid = filteredAppointments.reduce(
+          (s: number, a: any) => s + (a.advancePaid || 0) + (a.balancePaid || 0),
+          0
+        );
+        const totalBalance = filteredAppointments.reduce(
+          (s: number, a: any) => s + Math.max(0, (a.totalAmount || 0) - ((a.advancePaid || 0) + (a.balancePaid || 0))),
+          0
+        );
+
+        autoTable(doc, {
+          startY: 36,
+          head: [["Summary", "Value"]],
+          body: [
+            ["Total Filtered Appointments", String(filteredAppointments.length)],
+            ["Total Billed Fee", formatRs(totalBilled)],
+            ["Total Received", formatRs(totalPaid)],
+            ["Total Pending Balance", formatRs(totalBalance)],
+          ],
+          theme: "grid",
+          headStyles: { fillColor: [4, 120, 87] },
+          styles: { fontSize: 8.5 },
+          tableWidth: 120,
+        });
+
+        const startTableY = (doc as any).lastAutoTable.finalY + 8;
+        autoTable(doc, {
+          startY: startTableY,
+          head: [["Appt ID", "Date", "Parent", "Child", "Specialist", "Payment Status", "Total Fee", "Paid", "Pending"]],
+          body:
+            filteredAppointments.length > 0
+              ? [
+                  ...filteredAppointments.map((a: any) => {
+                    const paid = (a.advancePaid || 0) + (a.balancePaid || 0);
+                    const rem = Math.max(0, (a.totalAmount || 0) - paid);
+                    return [
+                      a.id.slice(-8).toUpperCase(),
+                      format(new Date(a.date), "dd MMM yyyy"),
+                      a.customer?.name || "-",
+                      a.child?.name || "-",
+                      a.specialist?.name || "-",
+                      (a.paymentStatus || "PENDING").replace("_", " "),
+                      formatRs(a.totalAmount || 0),
+                      formatRs(paid),
+                      formatRs(rem),
+                    ];
+                  }),
+                  ["TOTAL", "", "", "", "", "", formatRs(totalBilled), formatRs(totalPaid), formatRs(totalBalance)],
+                ]
+              : [["No appointments match current filter", "", "", "", "", "", "", "", "-"]],
+          theme: "grid",
+          headStyles: { fillColor: [4, 120, 87] },
+          styles: { fontSize: 8 },
+        });
+
+        doc.save(`My_Lantern_Payments_Appointments_${format(new Date(), "yyyyMMdd")}.pdf`);
+      }
+
+      toast.success("Payment report PDF downloaded");
+    } catch (err) {
+      console.error("Failed to generate payments PDF:", err);
+      toast.error("Failed to generate PDF");
+    }
+  };
+
   return (
     <div className="space-y-8 pb-10">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
@@ -287,6 +428,15 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
           <p className="text-slate-500 mt-2">Manage appointments financials, record balance, and edit transactions.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={downloadPaymentsPdf}
+            className="border-emerald-200 text-emerald-800 hover:bg-emerald-50 text-xs h-9 px-3"
+          >
+            <Download className="w-3.5 h-3.5 mr-1.5" />
+            Download PDF Report
+          </Button>
+
           <Button
             variant="outline"
             onClick={handleSyncAll}
