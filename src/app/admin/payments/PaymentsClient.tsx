@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { addMyLanternReportHeader } from "@/lib/pdf-header";
 import { 
   markBalanceReceived, 
   editOfflinePayment, 
@@ -284,28 +285,20 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
   const formatRs = (val: number) =>
     `Rs. ${Math.round(val).toLocaleString("en-IN")}`;
 
-  const downloadPaymentsPdf = () => {
+  const downloadPaymentsPdf = async () => {
     try {
       const doc = new jsPDF("landscape");
       const isTxView = view === "transactions";
 
-      doc.setFontSize(18);
-      doc.setTextColor(4, 120, 87);
-      doc.text(
-        isTxView
-          ? "My Lantern - Payment Transactions Report"
-          : "My Lantern - Appointment Financials Report",
-        14,
-        18
-      );
-
-      doc.setFontSize(10);
-      doc.setTextColor(90, 90, 90);
       const filterDesc = isTxView
         ? `Method: ${methodFilter}${search ? ` | Search: "${search}"` : ""} | Records: ${filteredTransactions.length}`
         : `Payment Status: ${statusFilter}${search ? ` | Search: "${search}"` : ""} | Records: ${filteredAppointments.length}`;
-      doc.text(filterDesc, 14, 25);
-      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+
+      const startY = await addMyLanternReportHeader(
+        doc,
+        isTxView ? "Payment Transactions Report" : "Appointment Financials Report",
+        [filterDesc, `Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`]
+      );
 
       if (isTxView) {
         const filteredTotal = filteredTransactions.reduce(
@@ -314,7 +307,7 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
         );
 
         autoTable(doc, {
-          startY: 36,
+          startY,
           head: [["Summary", "Value"]],
           body: [
             ["Total Filtered Transactions", String(filteredTransactions.length)],
@@ -366,7 +359,7 @@ export function PaymentsClient({ initialAppointments, initialTransactions, allAp
         );
 
         autoTable(doc, {
-          startY: 36,
+          startY,
           head: [["Summary", "Value"]],
           body: [
             ["Total Filtered Appointments", String(filteredAppointments.length)],

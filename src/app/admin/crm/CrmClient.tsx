@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { addMyLanternReportHeader } from "@/lib/pdf-header";
 import {
   Plus,
   Search,
@@ -220,24 +221,16 @@ export function CrmClient({ initialLeads }: { initialLeads: any[] }) {
     (l) => l.status === "BOOKED" || l.status === "CONVERTED"
   ).length;
 
-  const downloadCrmPdf = () => {
+  const downloadCrmPdf = async () => {
     try {
       const doc = new jsPDF("landscape");
-      doc.setFontSize(18);
-      doc.setTextColor(4, 120, 87);
-      doc.text("My Lantern - CRM & Leads Report", 14, 18);
-
-      doc.setFontSize(10);
-      doc.setTextColor(90, 90, 90);
-      doc.text(
+      const startY = await addMyLanternReportHeader(doc, "CRM & Leads Report", [
         `Status Filter: ${statusFilter}${search ? ` | Search: "${search}"` : ""} | Total Shown: ${filteredLeads.length}`,
-        14,
-        25
-      );
-      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+        `Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`,
+      ]);
 
       autoTable(doc, {
-        startY: 36,
+        startY,
         head: [["Summary", "Count"]],
         body: [
           ["Total Leads (All)", String(leads.length)],

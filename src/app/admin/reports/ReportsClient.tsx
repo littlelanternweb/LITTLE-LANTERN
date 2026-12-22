@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { addMyLanternReportHeader } from "@/lib/pdf-header";
 
 export function ReportsClient({ initialAppointments, initialTransactions, specialists }: any) {
   const [dateRange, setDateRange] = useState("THIS_MONTH");
@@ -82,17 +83,13 @@ export function ReportsClient({ initialAppointments, initialTransactions, specia
 
   const downloadPDF = async (title: string, headers: string[], rows: any[][]) => {
     const doc = new jsPDF("landscape");
-    
-    doc.setFontSize(18);
-    doc.setTextColor(0, 166, 147);
-    doc.text(`My Lantern - ${title}`, 14, 20);
-    doc.setFontSize(10);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`Generated: ${format(new Date(), "PPpp")}`, 14, 26);
-    doc.text(`Date Range: ${format(start, "PP")} to ${format(end, "PP")}`, 14, 31);
+    const startY = await addMyLanternReportHeader(doc, title, [
+      `Date Range: ${format(start, "PP")} to ${format(end, "PP")}`,
+      `Generated: ${format(new Date(), "PPpp")}`,
+    ]);
 
     autoTable(doc, {
-      startY: 40,
+      startY,
       head: [headers],
       body: rows,
       theme: 'grid',

@@ -7,6 +7,7 @@ import { formatISTDateInput } from "@/lib/utils";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { addMyLanternReportHeader } from "@/lib/pdf-header";
 import {
   IndianRupee,
   TrendingUp,
@@ -208,20 +209,16 @@ export function AccountingClient({
     return "All Time";
   };
 
-  const downloadFacultyPayoutPdf = () => {
+  const downloadFacultyPayoutPdf = async () => {
     try {
       const doc = new jsPDF("landscape");
-      doc.setFontSize(18);
-      doc.setTextColor(4, 120, 87);
-      doc.text("My Lantern - Faculty Payout Report", 14, 18);
-
-      doc.setFontSize(10);
-      doc.setTextColor(90, 90, 90);
-      doc.text(`Period: ${getPeriodLabel()}`, 14, 25);
-      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+      const startY = await addMyLanternReportHeader(doc, "Faculty Payout Report", [
+        `Period: ${getPeriodLabel()}`,
+        `Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`,
+      ]);
 
       autoTable(doc, {
-        startY: 36,
+        startY,
         head: [["Summary Metric", "Amount"]],
         body: [
           ["Total Specialist Share / Given", formatRs(summary.totalSpecialistShare)],
@@ -304,20 +301,20 @@ export function AccountingClient({
     }
   };
 
-  const downloadFullAccountingPdf = () => {
+  const downloadFullAccountingPdf = async () => {
     try {
       const doc = new jsPDF("landscape");
-      doc.setFontSize(18);
-      doc.setTextColor(4, 120, 87);
-      doc.text("My Lantern - Complete Centre Accounting Report", 14, 18);
-
-      doc.setFontSize(10);
-      doc.setTextColor(90, 90, 90);
-      doc.text(`Period: ${getPeriodLabel()}`, 14, 25);
-      doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 30);
+      const startY = await addMyLanternReportHeader(
+        doc,
+        "Complete Centre Accounting Report",
+        [
+          `Period: ${getPeriodLabel()}`,
+          `Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")}`,
+        ]
+      );
 
       autoTable(doc, {
-        startY: 36,
+        startY,
         head: [["Accounting Overview", "Value", "Details"]],
         body: [
           ["Total Appointments", String(summary.totalAppointments), "Confirmed & completed appointments"],
