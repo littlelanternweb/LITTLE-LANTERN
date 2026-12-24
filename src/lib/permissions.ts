@@ -30,6 +30,8 @@ export const PERMISSIONS = {
   PROGRAMS_MANAGE: "programs.manage",
   CRM_VIEW: "crm.view",
   CRM_MANAGE: "crm.manage",
+  GALLERY_VIEW: "gallery.view",
+  GALLERY_MANAGE: "gallery.manage",
 };
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
@@ -54,6 +56,8 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.PROGRAMS_MANAGE,
     PERMISSIONS.CRM_VIEW,
     PERMISSIONS.CRM_MANAGE,
+    PERMISSIONS.GALLERY_VIEW,
+    PERMISSIONS.GALLERY_MANAGE,
   ],
   
   [ROLES.RECEPTIONIST]: [
@@ -71,6 +75,8 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.PROGRAMS_MANAGE,
     PERMISSIONS.CRM_VIEW,
     PERMISSIONS.CRM_MANAGE,
+    PERMISSIONS.GALLERY_VIEW,
+    PERMISSIONS.GALLERY_MANAGE,
   ],
   
   [ROLES.HR]: [

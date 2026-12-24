@@ -14,6 +14,7 @@ const navigation = [
   { name: "About", href: "/#about" },
   { name: "Services", href: "/#services" },
   { name: "Specialists", href: "/#specialists" },
+  { name: "Gallery", href: "/gallery" },
   { name: "Become Our Faculty", href: "/careers" },
 ];
 

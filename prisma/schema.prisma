@@ -380,3 +380,18 @@ model Lead {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 }
+
+model GalleryItem {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  type         String   @default("IMAGE") // IMAGE | VIDEO
+  category     String   @default("Centre")
+  mediaUrl     String
+  videoSource  String?  // URL | LOCAL
+  thumbnailUrl String?
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

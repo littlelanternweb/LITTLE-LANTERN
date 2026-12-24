@@ -30,6 +30,7 @@ export function AdminSidebar({ session }: { session: any }) {
     { name: "System Settings", href: "/admin/settings/email", icon: Settings, permission: PERMISSIONS.SETTINGS_MANAGE },
     { name: "Subscription Fees", href: "/admin/settings/fees", icon: CreditCard, permission: PERMISSIONS.SETTINGS_MANAGE },
     { name: "Posters", href: "/admin/posters", icon: ImageIcon, permission: PERMISSIONS.SETTINGS_MANAGE },
+    { name: "Gallery", href: "/admin/gallery", icon: ImageIcon, permission: PERMISSIONS.GALLERY_VIEW },
   ];
 
   const sidebarContent = (
