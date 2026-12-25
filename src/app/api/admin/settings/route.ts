@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
+import { isAuthorizedAdmin } from "@/lib/security";
 import { prisma } from "@/lib/db";
 import Razorpay from "razorpay";
 import { revalidatePath } from "next/cache";
@@ -10,7 +14,15 @@ const razorpay = new Razorpay({
 
 export async function POST(request: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!isAuthorizedAdmin(session, PERMISSIONS.SETTINGS_MANAGE)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { key, value } = await request.json();
+    if (!key || typeof key !== "string") {
+      return NextResponse.json({ error: "Setting key is required." }, { status: 400 });
+    }
     
     const setting = await prisma.setting.upsert({
       where: { key },

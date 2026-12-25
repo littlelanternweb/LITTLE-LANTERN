@@ -6,6 +6,7 @@ import { Readable } from "stream";
 import { prisma } from "@/lib/db";
 import { serveOptimizedBase64Image } from "@/lib/image-cache";
 import { GALLERY_UPLOAD_DIR, getVideoMimeType } from "@/lib/gallery-media";
+import { isSafeHttpUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +15,30 @@ export async function GET(
   props: { params: Promise<{ id: string }> }
 ) {
   const { id } = await props.params;
+  const isThumb = new URL(req.url).searchParams.get("thumb") === "1";
 
   try {
     const item = await prisma.galleryItem.findUnique({
       where: { id },
-      select: { mediaUrl: true, type: true },
+      select: { mediaUrl: true, thumbnailUrl: true, type: true },
     });
 
-    if (!item || !item.mediaUrl) {
+    if (!item) {
+      return new NextResponse(null, { status: 404 });
+    }
+
+    if (isThumb) {
+      if (!item.thumbnailUrl) return new NextResponse(null, { status: 404 });
+      if (item.thumbnailUrl.startsWith("data:image/")) {
+        return await serveOptimizedBase64Image(req, `gallery-thumb:${id}`, item.thumbnailUrl, 960);
+      }
+      if (isSafeHttpUrl(item.thumbnailUrl)) {
+        return NextResponse.redirect(new URL(item.thumbnailUrl, req.url));
+      }
+      return new NextResponse(null, { status: 404 });
+    }
+
+    if (!item.mediaUrl) {
       return new NextResponse(null, { status: 404 });
     }
 

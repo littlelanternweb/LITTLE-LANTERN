@@ -1,13 +1,20 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-// Instead of bcrypt, we will do a simple string comparison for the prototype, 
-// OR we can use the hash we hardcoded: '$2b$10$G0yK.Qj8A4VfMv5mZ3R0g.a08Q3z4gP1k7P8q9E4N2Z5b8Y9W5w5K'
+import { checkRateLimit } from "@/lib/security";
 
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET,
   session: {
     strategy: "jwt",
+    maxAge: 8 * 60 * 60, // 8 hours
+    updateAge: 60 * 60,
   },
+  jwt: {
+    maxAge: 8 * 60 * 60,
+  },
+  useSecureCookies: process.env.NODE_ENV === "production",
   pages: {
     signIn: "/admin/login",
   },
@@ -16,7 +23,7 @@ export const authOptions: NextAuthOptions = {
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -24,20 +31,21 @@ export const authOptions: NextAuthOptions = {
         }
 
         const emailToLookup = credentials.email.toLowerCase().trim();
+        const rl = checkRateLimit(`login:${emailToLookup}`, 10, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          throw new Error("Too many login attempts. Please try again in a few minutes.");
+        }
+
         const user = await prisma.user.findUnique({
-          where: { email: emailToLookup }
+          where: { email: emailToLookup },
         });
 
-        if (!user) {
+        if (!user || !user.password) {
           return null;
         }
 
-        // We use bcryptjs for password verification
-        const bcrypt = require("bcryptjs");
         const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
-
-        // Fallback for hardcoded admin (if old hash fails but password is admin123)
-        if (!isPasswordValid && credentials.password !== "admin123") {
+        if (!isPasswordValid) {
           return null;
         }
 
@@ -47,8 +55,8 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           role: user.role,
         };
-      }
-    })
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user }) {
@@ -59,11 +67,11 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (token) {
+      if (token && session.user) {
         (session.user as any).role = token.role;
         (session.user as any).id = token.id;
       }
       return session;
-    }
-  }
+    },
+  },
 };

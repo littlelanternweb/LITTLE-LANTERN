@@ -62,7 +62,28 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
   const [selectedFileName, setSelectedFileName] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
 
+  // Optional Video Thumbnail State
+  const [thumbMode, setThumbMode] = useState<"LOCAL" | "URL">("LOCAL");
+  const [thumbFile, setThumbFile] = useState<File | Blob | null>(null);
+  const [thumbFileName, setThumbFileName] = useState("");
+  const [thumbUrlInput, setThumbUrlInput] = useState("");
+  const [thumbPreviewUrl, setThumbPreviewUrl] = useState("");
+  const [removeThumbnail, setRemoveThumbnail] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const thumbInputRef = useRef<HTMLInputElement>(null);
+
+  const clearThumbnail = () => {
+    setThumbFile(null);
+    setThumbFileName("");
+    setThumbUrlInput("");
+    if (thumbPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(thumbPreviewUrl);
+    }
+    setThumbPreviewUrl("");
+    setRemoveThumbnail(false);
+    if (thumbInputRef.current) thumbInputRef.current.value = "";
+  };
 
   const clearSelectedFile = () => {
     setSelectedFile(null);
@@ -76,11 +97,13 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
 
   const openAddModal = () => {
     clearSelectedFile();
+    clearThumbnail();
     setEditingItem(null);
     setTitle("");
     setDescription("");
     setMediaType("IMAGE");
     setUploadMode("LOCAL");
+    setThumbMode("LOCAL");
     setCategory("Centre");
     setMediaUrlInput("");
     setDisplayOrder(String(items.length + 1));
@@ -90,6 +113,7 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
 
   const openEditModal = (item: any) => {
     clearSelectedFile();
+    clearThumbnail();
     setEditingItem(item);
     setTitle(item.title || "");
     setDescription(item.description || "");
@@ -102,6 +126,15 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
     setDisplayOrder(String(item.displayOrder ?? 0));
     setIsActive(Boolean(item.isActive));
     setPreviewUrl(item.mediaUrl || "");
+    if (item.rawExternalThumbnailUrl) {
+      setThumbMode("URL");
+      setThumbUrlInput(item.rawExternalThumbnailUrl);
+    } else {
+      setThumbMode("LOCAL");
+    }
+    if (item.thumbnailUrl) {
+      setThumbPreviewUrl(item.thumbnailUrl);
+    }
     setModalOpen(true);
   };
 
@@ -133,6 +166,23 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
       setSelectedFileName(file.name);
       setPreviewUrl(objUrl);
     }
+  };
+
+  const handleThumbnailPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Thumbnail image must be less than 15MB");
+      e.target.value = "";
+      return;
+    }
+    const compressed = await compressImageToBlob(file);
+    const objUrl = URL.createObjectURL(compressed);
+    if (thumbPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(thumbPreviewUrl);
+    setThumbFile(compressed);
+    setThumbFileName(file.name);
+    setThumbPreviewUrl(objUrl);
+    setRemoveThumbnail(false);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -178,6 +228,16 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
         fd.append("file", selectedFile, fname);
       } else if (uploadMode === "URL" && mediaUrlInput.trim()) {
         fd.append("mediaUrl", mediaUrlInput.trim());
+      }
+
+      if (mediaType === "VIDEO") {
+        if (removeThumbnail) {
+          fd.append("removeThumbnail", "true");
+        } else if (thumbMode === "LOCAL" && thumbFile) {
+          fd.append("thumbnailFile", thumbFile, thumbFileName || "thumbnail.jpg");
+        } else if (thumbMode === "URL" && thumbUrlInput.trim()) {
+          fd.append("thumbnailUrl", thumbUrlInput.trim());
+        }
       }
 
       const url = editingItem
@@ -633,6 +693,101 @@ export function GalleryAdminClient({ initialItems }: { initialItems: any[] }) {
                       : "https://..."
                   }
                 />
+              </div>
+            )}
+
+            {mediaType === "VIDEO" && (
+              <div className="space-y-2.5 p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/70">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-amber-950 font-semibold">
+                    Video Thumbnail (Optional)
+                  </Label>
+                  {(thumbPreviewUrl || thumbUrlInput) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearThumbnail();
+                        setRemoveThumbnail(true);
+                      }}
+                      className="text-xs font-medium text-rose-600 hover:text-rose-700"
+                    >
+                      Remove Thumbnail
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setThumbMode("LOCAL")}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                      thumbMode === "LOCAL"
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200"
+                    }`}
+                  >
+                    <Upload className="w-3 h-3" /> Upload Thumbnail
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setThumbMode("URL")}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                      thumbMode === "URL"
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200"
+                    }`}
+                  >
+                    <Link2 className="w-3 h-3" /> Thumbnail URL
+                  </button>
+                </div>
+
+                {thumbMode === "LOCAL" ? (
+                  <div className="flex flex-col items-center gap-2 pt-1">
+                    <input
+                      ref={thumbInputRef}
+                      type="file"
+                      accept="image/*,.jpg,.jpeg,.png,.webp"
+                      onChange={handleThumbnailPick}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => thumbInputRef.current?.click()}
+                      className="bg-white h-8 text-xs"
+                    >
+                      <Upload className="w-3.5 h-3.5 mr-1.5" />
+                      {thumbFileName ? "Change Thumbnail Image" : "Select Thumbnail Image"}
+                    </Button>
+                    <span className="text-[11px] text-slate-500">
+                      {thumbFileName || "JPG, PNG, WebP cover image for this video"}
+                    </span>
+                  </div>
+                ) : (
+                  <Input
+                    type="url"
+                    value={thumbUrlInput}
+                    onChange={(e) => {
+                      setThumbUrlInput(e.target.value);
+                      setThumbPreviewUrl(e.target.value);
+                      setRemoveThumbnail(false);
+                    }}
+                    placeholder="https://... (custom cover image URL)"
+                    className="bg-white h-9 text-xs"
+                  />
+                )}
+
+                {thumbPreviewUrl && !removeThumbnail && (
+                  <div className="mt-1 rounded-lg overflow-hidden border border-slate-200 bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={thumbPreviewUrl}
+                      alt="Video thumbnail preview"
+                      className="w-full max-h-36 object-cover"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

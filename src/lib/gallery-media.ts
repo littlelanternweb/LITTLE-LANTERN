@@ -2,6 +2,7 @@ import crypto from "crypto";
 import path from "path";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import { existsSync } from "fs";
+import { isSafeHttpUrl } from "@/lib/security";
 
 export const GALLERY_UPLOAD_DIR = path.join(process.cwd(), "uploads", "gallery");
 
@@ -57,7 +58,7 @@ export function parseVideoUrl(url: string): ParsedVideoInfo {
 export async function processGalleryImageInput(input: File | string): Promise<string> {
   if (typeof input === "string") {
     const trimmed = input.trim();
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/")) {
+    if (isSafeHttpUrl(trimmed)) {
       return trimmed;
     }
     if (trimmed.startsWith("data:image/")) {
@@ -66,7 +67,7 @@ export async function processGalleryImageInput(input: File | string): Promise<st
       const rawBuf = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
       return optimizeImageBuffer(rawBuf);
     }
-    throw new Error("Please upload a valid image file or enter a valid image URL.");
+    throw new Error("Please upload a valid image file or enter a valid http/https image URL.");
   }
 
   if (input.size === 0) throw new Error("Uploaded image file is empty.");
@@ -161,6 +162,23 @@ export function serializeGalleryItem(item: {
       ? parseVideoUrl(item.mediaUrl)
       : { provider: "direct" as const, embedUrl: null, thumbnailUrl: null };
 
+  const customThumb = item.thumbnailUrl;
+  let resolvedThumbUrl: string | null = null;
+  let rawExternalThumbUrl: string | null = null;
+  let hasCustomThumbnail = false;
+
+  if (customThumb && customThumb.startsWith("data:image/")) {
+    const thumbVer = crypto.createHash("sha1").update(customThumb).digest("hex").slice(0, 8);
+    resolvedThumbUrl = `/api/gallery/${item.id}/media?thumb=1&v=${thumbVer}`;
+    hasCustomThumbnail = true;
+  } else if (customThumb && isSafeHttpUrl(customThumb)) {
+    resolvedThumbUrl = customThumb;
+    rawExternalThumbUrl = customThumb;
+    hasCustomThumbnail = true;
+  } else {
+    resolvedThumbUrl = videoInfo.thumbnailUrl;
+  }
+
   return {
     id: item.id,
     title: item.title,
@@ -170,7 +188,9 @@ export function serializeGalleryItem(item: {
     mediaUrl: resolvedMediaUrl,
     rawExternalUrl: isStoredBlobOrLocal ? null : item.mediaUrl,
     videoSource: item.videoSource,
-    thumbnailUrl: item.thumbnailUrl || videoInfo.thumbnailUrl,
+    thumbnailUrl: resolvedThumbUrl,
+    rawExternalThumbnailUrl: rawExternalThumbUrl,
+    hasCustomThumbnail,
     embedUrl: videoInfo.embedUrl,
     videoProvider: videoInfo.provider,
     isActive: item.isActive,

@@ -1,9 +1,29 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { isAuthorizedAdmin, safeCompareHex } from "@/lib/security";
 import { prisma } from "@/lib/db";
 import { emailTemplates } from "@/lib/email";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const querySecret = new URL(req.url).searchParams.get("secret") || "";
+    const cronSecret = process.env.CRON_SECRET || "";
+
+    const hasValidCronSecret =
+      Boolean(cronSecret) &&
+      ((bearerToken && safeCompareHex(bearerToken, cronSecret)) ||
+        (querySecret && safeCompareHex(querySecret, cronSecret)));
+
+    if (!hasValidCronSecret) {
+      const session = await getServerSession(authOptions);
+      if (!isAuthorizedAdmin(session)) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+    }
+
     // Check settings
     const [h24Setting, h2Setting, paymentReminderSetting] = await Promise.all([
       prisma.setting.findUnique({ where: { key: "email_24h_reminder" } }),

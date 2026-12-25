@@ -12,6 +12,7 @@ import {
   saveLocalGalleryVideo,
   serializeGalleryItem,
 } from "@/lib/gallery-media";
+import { isSafeHttpUrl } from "@/lib/security";
 
 function isAuthorized(session: any) {
   const role = (session?.user as any)?.role;
@@ -43,6 +44,9 @@ export async function PATCH(
     const updateData: any = {};
     let file: File | null = null;
     let rawMediaUrl: string | undefined;
+    let thumbnailFile: File | null = null;
+    let rawThumbUrl: string | undefined;
+    let removeThumbnail = false;
 
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
@@ -58,9 +62,15 @@ export async function PATCH(
       if (fd.has("isActive")) updateData.isActive = fd.get("isActive") !== "false";
       if (fd.has("displayOrder")) updateData.displayOrder = parseInt(String(fd.get("displayOrder") || "0"), 10) || 0;
       if (fd.has("mediaUrl")) rawMediaUrl = String(fd.get("mediaUrl") || "").trim();
+      if (fd.has("thumbnailUrl")) rawThumbUrl = String(fd.get("thumbnailUrl") || "").trim();
+      removeThumbnail = fd.get("removeThumbnail") === "true";
       const fileEntry = fd.get("file");
       if (fileEntry instanceof File && fileEntry.size > 0) {
         file = fileEntry;
+      }
+      const thumbEntry = fd.get("thumbnailFile");
+      if (thumbEntry instanceof File && thumbEntry.size > 0) {
+        thumbnailFile = thumbEntry;
       }
     } else {
       const body = await req.json();
@@ -75,6 +85,8 @@ export async function PATCH(
       if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
       if (body.displayOrder !== undefined) updateData.displayOrder = parseInt(String(body.displayOrder), 10) || 0;
       if (body.mediaUrl !== undefined) rawMediaUrl = String(body.mediaUrl || "").trim();
+      if (body.thumbnailUrl !== undefined) rawThumbUrl = String(body.thumbnailUrl || "").trim();
+      removeThumbnail = Boolean(body.removeThumbnail);
     }
 
     const nextType = updateData.type || existing.type;
@@ -85,7 +97,6 @@ export async function PATCH(
         await deleteLocalGalleryVideo(existing.mediaUrl);
         updateData.mediaUrl = savedPath;
         updateData.videoSource = "LOCAL";
-        updateData.thumbnailUrl = null;
       } else {
         await deleteLocalGalleryVideo(existing.mediaUrl);
         updateData.mediaUrl = await processGalleryImageInput(file);
@@ -94,15 +105,33 @@ export async function PATCH(
       }
     } else if (rawMediaUrl && !rawMediaUrl.startsWith("/api/gallery/")) {
       if (nextType === "VIDEO") {
+        if (!isSafeHttpUrl(rawMediaUrl)) {
+          return NextResponse.json({ error: "Please enter a valid http/https video URL." }, { status: 400 });
+        }
         await deleteLocalGalleryVideo(existing.mediaUrl);
         updateData.mediaUrl = rawMediaUrl;
         updateData.videoSource = "URL";
-        updateData.thumbnailUrl = parseVideoUrl(rawMediaUrl).thumbnailUrl;
+        if (!existing.thumbnailUrl && !thumbnailFile && !rawThumbUrl) {
+          updateData.thumbnailUrl = parseVideoUrl(rawMediaUrl).thumbnailUrl;
+        }
       } else {
         await deleteLocalGalleryVideo(existing.mediaUrl);
         updateData.mediaUrl = await processGalleryImageInput(rawMediaUrl);
         updateData.videoSource = null;
         updateData.thumbnailUrl = null;
+      }
+    }
+
+    if (nextType === "VIDEO") {
+      if (removeThumbnail) {
+        const currentUrl = updateData.mediaUrl || existing.mediaUrl;
+        updateData.thumbnailUrl = currentUrl.startsWith("local:")
+          ? null
+          : parseVideoUrl(currentUrl).thumbnailUrl;
+      } else if (thumbnailFile) {
+        updateData.thumbnailUrl = await processGalleryImageInput(thumbnailFile);
+      } else if (rawThumbUrl && !rawThumbUrl.startsWith("/api/gallery/")) {
+        updateData.thumbnailUrl = await processGalleryImageInput(rawThumbUrl);
       }
     }
 
@@ -112,6 +141,7 @@ export async function PATCH(
     });
 
     invalidateImageCache(`gallery:${id}`);
+    invalidateImageCache(`gallery-thumb:${id}`);
     revalidatePath("/gallery");
     revalidatePath("/admin/gallery");
 
@@ -143,6 +173,7 @@ export async function DELETE(
 
     await deleteLocalGalleryVideo(deleted.mediaUrl);
     invalidateImageCache(`gallery:${id}`);
+    invalidateImageCache(`gallery-thumb:${id}`);
     revalidatePath("/gallery");
     revalidatePath("/admin/gallery");
 

@@ -1,9 +1,43 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { checkRateLimit, getClientIp, isSafeHttpUrl } from "@/lib/security";
+
+function isAllowedApplicationAsset(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return (
+    isSafeHttpUrl(trimmed) ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("data:application/pdf")
+  );
+}
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const limit = checkRateLimit(`application:${ip}`, 8, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: `Too many applications submitted. Please try again in ${limit.retryAfterSec}s.` },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = await request.json();
+
+    const requiredFields = ["name", "email", "phone", "position", "qualifications", "experience"] as const;
+    for (const field of requiredFields) {
+      if (typeof body[field] !== "string" || !body[field].trim()) {
+        return NextResponse.json({ error: `Missing required field: ${field}` }, { status: 400 });
+      }
+    }
+
+    if (!isAllowedApplicationAsset(body.resumeUrl) || !isAllowedApplicationAsset(body.photoUrl)) {
+      return NextResponse.json({ error: "Invalid attachment URL format" }, { status: 400 });
+    }
     
     // Create the application in the DB
     const application = await prisma.jobApplication.create({

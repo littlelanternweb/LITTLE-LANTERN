@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const razorpay = process.env.RAZORPAY_KEY_ID
   ? new Razorpay({
@@ -12,6 +13,15 @@ const razorpay = process.env.RAZORPAY_KEY_ID
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`program-checkout:${ip}`, 15, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: `Too many checkout attempts. Please try again in ${limit.retryAfterSec}s.` },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const data = await req.json();
     const { programId, participantName, parentName, email, phone, age, seatsBooked, notes } = data;
 

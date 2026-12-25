@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
+import { safeCompareHex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      console.error("RAZORPAY_WEBHOOK_SECRET is not configured");
+      return new NextResponse("Webhook secret not configured", { status: 500 });
+    }
+
     const bodyText = await req.text();
     const signature = req.headers.get("x-razorpay-signature");
 
@@ -12,11 +19,11 @@ export async function POST(req: Request) {
     }
 
     const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET || "")
+      .createHmac("sha256", webhookSecret)
       .update(bodyText)
       .digest("hex");
 
-    if (expectedSignature !== signature) {
+    if (!safeCompareHex(expectedSignature, signature)) {
       return new NextResponse("Invalid signature", { status: 400 });
     }
 

@@ -10,6 +10,7 @@ import {
   saveLocalGalleryVideo,
   serializeGalleryItem,
 } from "@/lib/gallery-media";
+import { isSafeHttpUrl } from "@/lib/security";
 
 function isAuthorized(session: any, perm: string) {
   const role = (session?.user as any)?.role;
@@ -54,6 +55,8 @@ export async function POST(req: Request) {
     let displayOrder = 0;
     let rawMediaUrl = "";
     let file: File | null = null;
+    let rawThumbUrl = "";
+    let thumbnailFile: File | null = null;
 
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
@@ -66,9 +69,14 @@ export async function POST(req: Request) {
       isActive = fd.get("isActive") !== "false";
       displayOrder = parseInt(String(fd.get("displayOrder") || "0"), 10) || 0;
       rawMediaUrl = String(fd.get("mediaUrl") || "").trim();
+      rawThumbUrl = String(fd.get("thumbnailUrl") || "").trim();
       const fileEntry = fd.get("file");
       if (fileEntry instanceof File && fileEntry.size > 0) {
         file = fileEntry;
+      }
+      const thumbEntry = fd.get("thumbnailFile");
+      if (thumbEntry instanceof File && thumbEntry.size > 0) {
+        thumbnailFile = thumbEntry;
       }
     } else {
       const body = await req.json();
@@ -80,6 +88,7 @@ export async function POST(req: Request) {
       isActive = body.isActive ?? true;
       displayOrder = parseInt(String(body.displayOrder || "0"), 10) || 0;
       rawMediaUrl = String(body.mediaUrl || "").trim();
+      rawThumbUrl = String(body.thumbnailUrl || "").trim();
     }
 
     if (!title) {
@@ -94,6 +103,9 @@ export async function POST(req: Request) {
         finalMediaUrl = await saveLocalGalleryVideo(file);
         videoSource = "LOCAL";
       } else if (rawMediaUrl) {
+        if (!isSafeHttpUrl(rawMediaUrl)) {
+          return NextResponse.json({ error: "Please enter a valid http/https video URL." }, { status: 400 });
+        }
         finalMediaUrl = rawMediaUrl;
         videoSource = "URL";
         thumbnailUrl = parseVideoUrl(rawMediaUrl).thumbnailUrl;
@@ -102,6 +114,12 @@ export async function POST(req: Request) {
           { error: "Please enter a video URL or upload a video file from your device." },
           { status: 400 }
         );
+      }
+
+      if (thumbnailFile) {
+        thumbnailUrl = await processGalleryImageInput(thumbnailFile);
+      } else if (rawThumbUrl) {
+        thumbnailUrl = await processGalleryImageInput(rawThumbUrl);
       }
     } else {
       if (file) {
